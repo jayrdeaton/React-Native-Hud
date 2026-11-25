@@ -1152,7 +1152,7 @@ Jay, in PuckTastic's Air Hockey loadout: an open option menu said nothing about 
 - **`staticIcon`:** keeps `icon` on the trigger (at 22) where one single-select section would show its selected option's icon, for a setting whose options' icons another trigger in the row also uses. The gauge ring still shows the value.
 - Tests: `SectionedDropdown.test.tsx`' "the title" (the label by default and only while open, its style, its own title, `null`, the label lettering over it) and the trigger icon's `staticIcon` case.
 
-## A seat button's caption (2026-11-25, unreleased)
+## A seat button's caption (2026-11-25, released in 0.40.0)
 
 Jay, on PuckTastic's loadout: the seat buttons should say what they are, like the stats screen's PLAYER and GAME pills.
 
