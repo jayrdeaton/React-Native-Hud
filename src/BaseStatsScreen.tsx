@@ -1,16 +1,27 @@
 import { FadingScrollView, useAutoPaperTheme } from '@rific/auto-paper'
 import { Button, IconButton } from '@rific/feedback-press'
 import { ReactNode, useState } from 'react'
-import { type Insets, type StyleProp, StyleSheet, type TextStyle, View } from 'react-native'
+import { type Insets, Platform, type StyleProp, StyleSheet, type TextStyle, useWindowDimensions, View } from 'react-native'
 import { Text } from 'react-native-paper'
 
 import { ConfirmDialog } from './ConfirmDialog'
 import { useLettering } from './Lettering'
+import { ScrollHoldProvider, useScrollHold } from './ScrollHold'
 
 // react-native-paper's own MD3 Text variant names - mirrored locally rather than importing its
 // internal VariantProp/MD3TypescaleKey (not exported from the package's public entry point) just
 // to type one optional prop.
 type MD3TextVariant = 'displayLarge' | 'displayMedium' | 'displaySmall' | 'headlineLarge' | 'headlineMedium' | 'headlineSmall' | 'titleLarge' | 'titleMedium' | 'titleSmall' | 'labelLarge' | 'labelMedium' | 'labelSmall' | 'bodyLarge' | 'bodyMedium' | 'bodySmall'
+
+// The content's padding from the edges of its column.
+const CONTENT_SIDE = 20
+// In a landscape window the arrow stands beside the page, so the page keeps clear of it: its 8pt from the edge, its 40pt box in
+// Paper's 6pt margins. The same on both sides, so the page is centered.
+const BACK_GUTTER = 60
+// The landscape page's first line is the arrow's: its box's height, 8pt and that margin down. The page starts under the status
+// bar, where there is one (an iPad, Android), so nothing scrolls beneath it.
+const FIRST_LINE_TOP = 14
+const FIRST_LINE_HEIGHT = 40
 
 interface Props {
   title?: string
@@ -33,6 +44,12 @@ interface Props {
   // web). Omitted means no slop, as before.
   hitSlop?: number | Insets
   insets: { top: number; left: number; bottom: number; right: number }
+  // The page's own tabs, first on it. In a landscape window they're the line beside the arrow, and the title, which names the
+  // picked one, isn't drawn.
+  tabs?: ReactNode
+  // Cap on the page's width in a landscape window only, centered (ScreenFrame's, which would move the arrow in from the window's
+  // corner with the page). Omit for no cap.
+  maxContentWidth?: number
   // Optional, and always passed as a pair - a caller with nothing resettable (or that deliberately
   // doesn't want a reset action on this screen) omits both rather than one alone. Confirmation copy
   // is caller-owned since "erases all stats and achievements" is only accurate for a caller that
@@ -72,11 +89,23 @@ interface Props {
 // convention. `children` is the seam for whatever isn't shared: this component has no opinion on
 // what a "stat" is or how achievements are catalogued - see StatRow/StatSection/AchievementRow for
 // the smaller presentational pieces built to go inside it.
-export function BaseStatsScreen({ title = 'Achievements', titleVariant = 'headlineSmall', titleStyle, onBack, backLabel = 'Back', hitSlop, insets, onReset, resetLabel = 'Reset All Stats', resetConfirmTitle = 'Reset Everything?', resetConfirmBody = 'This permanently erases all stats and achievements. This cannot be undone.', fg: fgOverride, bg: bgOverride, children }: Props) {
+//
+// In a landscape window there is no header band: on a phone held sideways it kept a sixth of the height whatever was scrolled to
+// (Jay, 2026-11-30). The arrow stays in the window's corner, where every screen's own is, and the page beside it runs the window's
+// whole height, the title its first line, scrolling away with the rest. One element tree either way, so turning the phone
+// remounts nothing on the page.
+export function BaseStatsScreen({ title = 'Achievements', titleVariant = 'headlineSmall', titleStyle, onBack, backLabel = 'Back', hitSlop, insets, tabs, maxContentWidth, onReset, resetLabel = 'Reset All Stats', resetConfirmTitle = 'Reset Everything?', resetConfirmBody = 'This permanently erases all stats and achievements. This cannot be undone.', fg: fgOverride, bg: bgOverride, children }: Props) {
   const { dark, colors } = useAutoPaperTheme()
   const { title: lettering } = useLettering()
   const [confirmResetVisible, setConfirmResetVisible] = useState(false)
   const showReset = !!onReset
+  // Android walks every view on the page each frame it scrolls, on screen or not, so there the page drops
+  // the children past its edges until they come back, as a FlatList does (CardTastic's Stats on an LG
+  // Stylo 6: 45 fps to 60). They're dropped by their own bounds, and an open menu hangs outside its row's, so
+  // a row scrolled off would take its menu with it: while one is open the page holds still. Turning the
+  // clipping off for it instead puts every view back at once, half a second on the same phone.
+  const clips = Platform.OS === 'android'
+  const { held, hold } = useScrollHold(clips)
 
   // High-contrast retro look by default: literal black/white by appearance, matching every other
   // screen in this ecosystem (title/loadout/settings all use this identical formula) rather than
@@ -85,19 +114,30 @@ export function BaseStatsScreen({ title = 'Achievements', titleVariant = 'headli
   const fg = fgOverride ?? (dark ? '#FFFFFF' : '#000000')
   const bg = bgOverride ?? (dark ? '#000000' : '#FFFFFF')
 
+  const { width, height } = useWindowDimensions()
+  const landscape = width > height
+  const side = landscape ? Math.max(BACK_GUTTER + Math.max(insets.left, insets.right), maxContentWidth === undefined ? 0 : (width - maxContentWidth) / 2 + CONTENT_SIDE) : CONTENT_SIDE
+  const titleText = (
+    <Text variant={titleVariant} style={[styles.title, { color: fg }, lettering, titleStyle]}>
+      {title}
+    </Text>
+  )
+
   return (
     <View style={[styles.container, { backgroundColor: bg }]}>
-      <View style={[styles.header, { paddingTop: 8 + insets.top, paddingLeft: 8 + insets.left }]}>
+      <View style={[styles.header, landscape && styles.corner, { paddingTop: 8 + insets.top, paddingLeft: 8 + insets.left }]} pointerEvents={landscape ? 'box-none' : undefined}>
         <IconButton icon='arrow-left' iconColor={fg} size={24} hitSlop={hitSlop} onPress={onBack} accessibilityLabel={backLabel} />
-        <Text variant={titleVariant} style={[styles.title, { color: fg }, lettering, titleStyle]}>
-          {title}
-        </Text>
+        {!landscape && titleText}
       </View>
 
       {/* Fades out at an edge while there is more past it, the same cue as the Settings sheet's rows and the
       Profiles screen's (Jay, 2026-10-16: every scrolling screen alike). */}
-      <FadingScrollView style={styles.scrollView} contentContainerStyle={[styles.content, { paddingBottom: 32 + insets.bottom }]} showsVerticalScrollIndicator={false}>
-        {children}
+      <FadingScrollView style={[styles.scrollView, landscape && { marginTop: insets.top }]} contentContainerStyle={[styles.content, landscape && styles.contentTop, { paddingBottom: 32 + insets.bottom, paddingHorizontal: side }]} showsVerticalScrollIndicator={false} removeClippedSubviews={clips} scrollEnabled={!held}>
+        {landscape && !tabs && <View style={styles.firstLine}>{titleText}</View>}
+        <ScrollHoldProvider hold={hold}>
+          {tabs}
+          {children}
+        </ScrollHoldProvider>
 
         {showReset && (
           <Button mode='contained' onPress={() => setConfirmResetVisible(true)} buttonColor={colors.danger} textColor={colors.onDanger} style={styles.resetButton}>
@@ -129,8 +169,21 @@ const styles = StyleSheet.create({
     flex: 1
   },
   content: {
-    gap: 12,
-    paddingHorizontal: 20
+    gap: 12
+  },
+  contentTop: {
+    paddingTop: FIRST_LINE_TOP
+  },
+  // Over the page beside it: the header's place in the tree is before the page's.
+  corner: {
+    left: 0,
+    position: 'absolute',
+    top: 0,
+    zIndex: 1
+  },
+  firstLine: {
+    justifyContent: 'center',
+    minHeight: FIRST_LINE_HEIGHT
   },
   header: {
     alignItems: 'center',

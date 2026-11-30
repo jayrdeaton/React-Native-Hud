@@ -1,6 +1,8 @@
 import { ReactNode } from 'react'
 import { StyleSheet, View, ViewStyle } from 'react-native'
 
+import { useHoldScroll } from './ScrollHold'
+
 const CARET_SIZE = 7
 // How far the fill triangle's base sits past the border triangle's own base, producing the ring of
 // caretBorderColor around it - kept fixed regardless of caretBorderWidth; tuned by eye.
@@ -67,6 +69,9 @@ interface Props {
 // (`top: 0`), spanning its width, and sits at the strip's `top: 0` or `bottom: 0`. The web never had
 // the errata and lands exactly where it did.
 export function PopoverBody({ visible, children, align = 'center', verticalAlign = 'below', caretColor, caretBorderColor, caretBorderWidth = 1, triggerSize = 0, cornerRadius = BOX_RADIUS }: Props) {
+  // The box hangs outside its row, and a page that drops its off-screen children would take it with one
+  // scrolled away.
+  useHoldScroll(visible)
   if (!visible) return null
 
   const above = verticalAlign === 'above'

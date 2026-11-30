@@ -1,10 +1,13 @@
 import { FadingScrollView } from '@rific/auto-paper'
 import { Button, IconButton } from '@rific/feedback-press'
 import { act, render } from '@testing-library/react'
+import { useEffect } from 'react'
+import { Platform, useWindowDimensions } from 'react-native'
 import { Text } from 'react-native-paper'
 
 import { mockBackHandlerAdd, mockViewRender } from '../__mocks__/react-native'
 import { BaseStatsScreen } from '../BaseStatsScreen'
+import { PopoverBody } from '../PopoverBody'
 
 const INSETS = { top: 0, left: 0, bottom: 0, right: 0 }
 const LETTERING = { fontFamily: 'AlphaSketch' }
@@ -53,6 +56,151 @@ describe('BaseStatsScreen', () => {
     expect(renderedTexts()).toContain('section content')
     const buttonCalls = (Button as jest.Mock).mock.calls
     expect(buttonCalls[buttonCalls.length - 1][0].children).toBe('Reset All Stats')
+  })
+
+  // Android walks every view on the page each frame it scrolls, on screen or not: 45 fps on an LG Stylo 6
+  // in CardTastic's Stats, 60 with the children past the edges dropped. They're dropped by their own
+  // bounds, and an open menu hangs outside its row's, so a row scrolled off took its menu with it.
+  describe('its off-screen children', () => {
+    const originalOS = Platform.OS
+    const scrollProps = () => (FadingScrollView as unknown as jest.Mock).mock.calls.at(-1)![0]
+    const page = (...open: boolean[]) => (
+      <BaseStatsScreen onBack={jest.fn()} insets={INSETS}>
+        {open.map((visible, i) => (
+          <PopoverBody key={i} visible={visible}>
+            <Text>menu</Text>
+          </PopoverBody>
+        ))}
+      </BaseStatsScreen>
+    )
+
+    afterEach(() => {
+      Platform.OS = originalOS
+    })
+
+    it('are dropped on Android, the page holding still from a menu on it opening until the last one closes', () => {
+      Platform.OS = 'android'
+      const { rerender } = render(page(false, false))
+      expect(scrollProps()).toMatchObject({ removeClippedSubviews: true, scrollEnabled: true })
+
+      for (const open of [
+        [true, false],
+        [true, true],
+        [false, true]
+      ]) {
+        rerender(page(...open))
+        expect(scrollProps()).toMatchObject({ removeClippedSubviews: true, scrollEnabled: false })
+      }
+
+      rerender(page(false, false))
+      expect(scrollProps()).toMatchObject({ removeClippedSubviews: true, scrollEnabled: true })
+    })
+
+    it('let the page scroll again once an open menu is unmounted', () => {
+      Platform.OS = 'android'
+      const { rerender } = render(page(true))
+      expect(scrollProps().scrollEnabled).toBe(false)
+
+      rerender(page())
+
+      expect(scrollProps().scrollEnabled).toBe(true)
+    })
+
+    it.each(['ios', 'web'] as const)('stay on %s, where the page scrolls under an open menu', (os) => {
+      Platform.OS = os
+      const { rerender } = render(page(false))
+      ;(FadingScrollView as unknown as jest.Mock).mockClear()
+
+      rerender(page(true))
+
+      expect(scrollProps()).toMatchObject({ removeClippedSubviews: false, scrollEnabled: true })
+      // The rerender's own, and none from the menu.
+      expect((FadingScrollView as unknown as jest.Mock).mock.calls).toHaveLength(1)
+    })
+  })
+
+  // Jay, 2026-11-30: on a phone held sideways the header band kept a sixth of the height, whatever was scrolled to.
+  describe('in a landscape window', () => {
+    const setWindow = (width: number, height: number) => (useWindowDimensions as jest.Mock).mockReturnValue({ width, height, scale: 3, fontScale: 1 })
+    const scrollProps = () => (FadingScrollView as unknown as jest.Mock).mock.calls.at(-1)![0]
+    const contentStyle = () => Object.assign({}, ...flatten(scrollProps().contentContainerStyle))
+    const scrollStyle = () => Object.assign({}, ...flatten(scrollProps().style))
+    // The header's View is the one that pads itself to the corner; the window's height is kept by whatever isn't absolute.
+    const header = () => Object.assign({}, ...viewStyles().find((styles) => styles.some((style) => 'paddingLeft' in style))!)
+    const page = (props: Partial<Parameters<typeof BaseStatsScreen>[0]> = {}) => (
+      <BaseStatsScreen title='Stats' onBack={jest.fn()} insets={INSETS} {...props}>
+        <Text>section content</Text>
+      </BaseStatsScreen>
+    )
+
+    beforeEach(() => setWindow(874, 402))
+    afterEach(() => setWindow(402, 874))
+
+    it('the arrow stands in the corner over the page, and the title is the first line of what scrolls', () => {
+      render(page({ insets: { ...INSETS, left: 62 } }))
+
+      expect(header()).toMatchObject({ position: 'absolute', top: 0, left: 0, zIndex: 1, paddingTop: 8, paddingLeft: 70 })
+      expect(renderedTexts()).toEqual(['Stats', 'section content'])
+      expect(contentStyle()).toMatchObject({ paddingTop: 14 })
+    })
+
+    it('upright, the header keeps its place above the page', () => {
+      setWindow(402, 874)
+      render(page({ maxContentWidth: 640 }))
+
+      expect(header().position).toBeUndefined()
+      expect(contentStyle().paddingTop).toBeUndefined()
+      expect(contentStyle().paddingHorizontal).toBe(20)
+    })
+
+    it('keeps the page clear of the arrow, the same on both sides, and starts it under the status bar', () => {
+      render(page({ insets: { top: 24, left: 62, right: 34, bottom: 0 } }))
+
+      expect(contentStyle().paddingHorizontal).toBe(122)
+      expect(scrollStyle().marginTop).toBe(24)
+    })
+
+    it('caps the page where there is room for the cap beside the arrow', () => {
+      const { unmount } = render(page({ maxContentWidth: 640, insets: { ...INSETS, left: 62 } }))
+      expect(contentStyle().paddingHorizontal).toBe(137)
+      unmount()
+
+      setWindow(667, 375)
+      render(page({ maxContentWidth: 640 }))
+      expect(contentStyle().paddingHorizontal).toBe(60)
+    })
+
+    it("draws the page's own tabs first, in the title's place", () => {
+      const { unmount } = render(page({ tabs: <Text>tabs</Text> }))
+      expect(renderedTexts()).toEqual(['tabs', 'section content'])
+      unmount()
+
+      ;(Text as jest.Mock).mockClear()
+      setWindow(402, 874)
+      render(page({ tabs: <Text>tabs</Text> }))
+      expect(renderedTexts()).toEqual(['Stats', 'tabs', 'section content'])
+    })
+
+    it('turning the window remounts nothing on the page', () => {
+      const unmounted = jest.fn()
+      const Section = () => {
+        useEffect(() => unmounted, [])
+        return <Text>section</Text>
+      }
+      const turned = () => (
+        <BaseStatsScreen onBack={jest.fn()} insets={INSETS} tabs={<Section />}>
+          <Section />
+        </BaseStatsScreen>
+      )
+      const { rerender } = render(turned())
+
+      setWindow(402, 874)
+      rerender(turned())
+      setWindow(874, 402)
+      rerender(turned())
+
+      expect(unmounted).not.toHaveBeenCalled()
+    })
   })
 
   it('accepts a custom title', () => {

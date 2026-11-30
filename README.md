@@ -136,7 +136,16 @@ corner of the screen.
 - **`BaseSettingsDialog`** / **`BaseStatsScreen`** / **`ConfirmDialog`** - shared shells for the
   settings sheet, an achievements/stats screen, and a plain confirm-or-cancel dialog, each factored
   out after being independently copied into several games. `BaseStatsScreen`'s title takes a game's own lettering (`titleStyle`, over `titleVariant`). `BaseStatsScreen`'s header arrow is labeled 'Back' for screen readers (`backLabel` to change
-  it) and takes the same opt-in `hitSlop` as `CornerActionButtons`. On Android, back while a
+  it) and takes the same opt-in `hitSlop` as `CornerActionButtons`. In a window wider than tall it has no
+  header band: the arrow stands in the window's corner, beside a page that runs its whole height, with the
+  title as the page's first line, scrolling away with it. `tabs` is the page's own tabs (a Paper
+  `SegmentedButtons`), first on it; sideways they take the title's place, since the picked one says the same.
+  `maxContentWidth` caps the page's width there, centered; use it rather than a `ScreenFrame`'s, which would
+  bring the arrow in from the corner with the page. On Android its page drops the
+  children scrolled past its edges (`removeClippedSubviews`), so a long stats page scrolls smoothly on a
+  budget phone. They're dropped by their own bounds, so nothing on the page should hang outside its own
+  box but a menu (`PopoverBody`, which every picker here and in `@tastic/profile` opens): while one is
+  open the page holds still on Android, so its row can't scroll away and take it. On Android, back while a
   `ConfirmDialog` is open calls its `onCancel` and goes no further (with no `onCancel`, it does
   nothing), so it never reaches the screen underneath.
 - **`UpdateDialog`**: a drop-in background updater. Mount it once (an app's root layout): it runs its
