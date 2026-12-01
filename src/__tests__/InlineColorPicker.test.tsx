@@ -35,6 +35,7 @@ interface HarnessProps {
   onChange: (hex: string) => void
   swatches?: SeedColor[]
   takenValue?: string
+  takenValues?: readonly string[]
   allowSwapTaken?: boolean
   tag?: string
   autoDismiss?: boolean
@@ -259,6 +260,26 @@ describe('InlineColorPicker', () => {
 
     const swatchProps = lastRippleWithColor(takenValue)
     expect(swatchProps.disabled).toBe(true)
+  })
+
+  it('disables every swatch occupied by another party seat', () => {
+    const hostBox = newHostBox()
+    const takenValues = [defaultColors[1].value, defaultColors[2].value]
+    render(
+      <Harness
+        onHost={(h) => {
+          hostBox.host = h
+        }}
+        value={defaultColors[0].value}
+        onChange={jest.fn()}
+        takenValues={takenValues}
+      />
+    )
+
+    act(() => triggerOnPress()())
+
+    expect(lastRippleWithColor(takenValues[0]).disabled).toBe(true)
+    expect(lastRippleWithColor(takenValues[1]).disabled).toBe(true)
   })
 
   it('a taken swatch with allowSwapTaken is not disabled and still fires onChange normally', () => {

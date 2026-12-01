@@ -3,13 +3,14 @@ import { useEffect, useState } from 'react'
 import { useWindowDimensions } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { PopoverVerticalAlign, useAutoAlign } from './useAutoAlign'
+import { PopoverAlign, PopoverVerticalAlign, useAutoAlign } from './useAutoAlign'
 
 // Matches useAutoAlign's own EDGE_MARGIN convention - not exported from that file, so re-declared
 // here rather than reaching into its internals.
 const EDGE_MARGIN = 12
 
 interface OwnBounds {
+  align?: PopoverAlign
   verticalAlign: PopoverVerticalAlign
   maxHeight: number
 }
@@ -90,7 +91,29 @@ export function useZoneClampedAlign(open: boolean, contentWidth: number, content
   // ref itself.
   useEffect(() => {
     if (!shouldMeasure) return
-    auto.triggerRef.current?.measureInWindow((_x, y, _width, height) => {
+    auto.triggerRef.current?.measureInWindow((x, y, width, height) => {
+      if (zone!.rect) {
+        const { left, top, right, bottom } = zone!.rect
+        const centerX = x + width / 2
+        const overflowsRight = centerX + contentWidth / 2 > right - EDGE_MARGIN
+        const overflowsLeft = centerX - contentWidth / 2 < left + EDGE_MARGIN
+        let align: PopoverAlign = 'center'
+        if (overflowsRight && !overflowsLeft) align = 'right'
+        else if (overflowsLeft && !overflowsRight) align = 'left'
+
+        const roomBelow = bottom - (y + height) - EDGE_MARGIN
+        const roomAbove = y - top - EDGE_MARGIN
+        const above = contentHeight > roomBelow && roomAbove > roomBelow
+        let verticalAlign: PopoverVerticalAlign = above ? 'above' : 'below'
+        if (zone!.rotated) {
+          if (align === 'left') align = 'right'
+          else if (align === 'right') align = 'left'
+          verticalAlign = verticalAlign === 'above' ? 'below' : 'above'
+        }
+        setOwnBounds({ align, maxHeight: Math.max(above ? roomAbove : roomBelow, 0), verticalAlign })
+        return
+      }
+
       const belowShared = zone!.zoneSide === 'belowShared'
       // Same shape as useAutoAlign's own roomBelow/roomAbove - this is the direction with nothing
       // else between the popover and the real screen edge - but stopping at the safe area inset
@@ -113,9 +136,9 @@ export function useZoneClampedAlign(open: boolean, contentWidth: number, content
       }
       setOwnBounds({ maxHeight: Math.max(useToward ? towardRoom : awayRoom, 0), verticalAlign: useToward ? towardSide : awaySide })
     })
-  }, [shouldMeasure, zone, auto.triggerRef, contentHeight, windowHeight, insets.top, insets.bottom])
+  }, [shouldMeasure, zone, auto.triggerRef, contentWidth, contentHeight, windowHeight, insets.top, insets.bottom])
 
   if (!zone) return auto
   if (!ownBounds) return { ...auto, measured: false }
-  return { ...auto, maxHeight: ownBounds.maxHeight, measured: auto.measured, verticalAlign: ownBounds.verticalAlign }
+  return { ...auto, align: ownBounds.align ?? auto.align, maxHeight: ownBounds.maxHeight, measured: auto.measured, verticalAlign: ownBounds.verticalAlign }
 }

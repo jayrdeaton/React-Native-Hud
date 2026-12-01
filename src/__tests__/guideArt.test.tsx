@@ -124,6 +124,34 @@ describe('SeatDiagram', () => {
     expect(flips(bottomCall)).toBe(false)
     unmount()
   })
+
+  it('draws the three-player far half and near quarters', () => {
+    const { container, unmount } = render(<SeatDiagram playerCount={3} />)
+
+    expect(container.textContent).toBe('P2P1P3')
+    expect(labelledView('P2 far side, P1 and P3 near side')).toBeDefined()
+    unmount()
+  })
+
+  it('draws four corners with the far pair turned and explicit seat colors', () => {
+    const { container, unmount } = render(<SeatDiagram playerCount={4} seatColors={{ 1: '#111111', 2: '#222222', 3: '#333333', 4: '#444444' }} />)
+
+    expect(container.textContent).toBe('P4P2P1P3')
+    expect(labelledView('P4 top left, P2 top right, P1 bottom left, P3 bottom right')).toBeDefined()
+    const farLabels = (Text as jest.Mock).mock.calls.filter(([props]) => props.children === 'P4' || props.children === 'P2')
+    expect(farLabels.every((call) => (call[0] as { style: Array<{ transform?: Array<{ rotate: string }> }> }).style.some((style) => style.transform?.some((transform) => transform.rotate === '180deg')))).toBe(true)
+    expect(colorOfLabel('P3')).toBe('#333333')
+    unmount()
+  })
+
+  it('keeps every label upright at a computer', () => {
+    ;(Text as jest.Mock).mockClear()
+    const { unmount } = render(<SeatDiagram playerCount={4} rotateFarPlayers={false} />)
+
+    const turned = (Text as jest.Mock).mock.calls.filter(([props]) => [props.style].flat().some((style?: { transform?: unknown }) => style?.transform))
+    expect(turned).toHaveLength(0)
+    unmount()
+  })
 })
 
 describe('DirectionKeysHint', () => {

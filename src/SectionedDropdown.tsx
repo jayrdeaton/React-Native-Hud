@@ -15,19 +15,17 @@ const MENU_BORDER_WIDTH = 1
 // Matches triggerBox's own height/width below - passed to PopoverBody so its caret can point at
 // this trigger's actual center, not the (usually wider) menu's midpoint.
 const TRIGGER_SIZE = 44
-const MENU_MIN_WIDTH = 200
-// Fed into useAutoAlign as the popover's assumed width - a real render can come in narrower
-// (shrink-to-fit content), but never wider, since `menu` below caps at this same value. Alignment
-// math staying in sync with the actual rendered cap is what keeps it from ever being wrong in a way
-// that lets the popover clip off-screen.
-const MENU_MAX_WIDTH = 220
+// The menu's width, and what useAutoAlign is told it is. One definite width, never a least and a most: with
+// those the frame settled at its least (200) while a long description laid its rows out 213.5 wide, so the
+// menu scrolled sideways (Jay, 2026-11-30: never), its rows' right ends past the frame's.
+const MENU_WIDTH = 200
 const MENU_ITEM_ICON_SIZE = 18
 // Tuned by eye: wide enough that a short one-word-ish label stays on one line, narrow enough that a
 // sentence-length description reliably wraps onto a second line instead.
 const MENU_ITEM_LABEL_MAX_WIDTH = 150
 // Estimated per-row heights fed into useAutoAlign's vertical flip - approximate (item's own
 // padding + a labelLarge line, give or take font metrics), not measured, for the same reason
-// MENU_MAX_WIDTH is a fixed cap rather than a measured value: knowing it before the popover renders
+// MENU_WIDTH is a fixed width rather than a measured value: knowing it before the popover renders
 // is what lets the flip decision happen in the same frame as opening, instead of a measure-then-
 // reposition flicker.
 const MENU_ITEM_HEIGHT = 40
@@ -55,6 +53,7 @@ export interface SingleSelectSection<T extends string | number> {
   // renders disabled and dimmed, unselectable. Same "shown, not removed" treatment as
   // InlineColorPicker's own takenValue, for the same reason.
   takenValue?: T
+  takenValues?: readonly T[]
   // A heading over this section's rows, in the menu title's style, for a section the menu's own title
   // doesn't name (Box Hockey's Match rules: TIP-OFF over its tip-offs, under the divider). Optional.
   title?: string
@@ -167,7 +166,7 @@ export function SectionedDropdown({ id, host, icon, accessibilityLabel, title = 
     }, 0)
   // Always called, even when alignOverride is supplied and this result goes unused - hooks can't be
   // called conditionally. See LabeledDropdown's identical comment for the same tradeoff.
-  const auto = useAutoAlign(open, MENU_MAX_WIDTH, estimatedHeight)
+  const auto = useAutoAlign(open, MENU_WIDTH, estimatedHeight)
   const placement = alignOverride ?? auto
   const { maxHeight, measured, triggerRef, verticalAlign } = placement
   const align = forcedAlign ?? placement.align
@@ -294,7 +293,7 @@ function SingleSection({
     <>
       {section.options.map((option) => {
         const selected = option.value === section.value
-        const taken = !selected && option.value === section.takenValue
+        const taken = !selected && (option.value === section.takenValue || section.takenValues?.includes(option.value))
         const rowColor = selected ? onAccentColor : mutedColor
         const itemStyle = [styles.item, selected && { backgroundColor: accentColor }, taken && styles.itemTaken]
         const labelStyle: TextStyle = { fontFamily: labelFontFamily, color: rowColor, fontWeight: selected ? 'bold' : 'normal' }
@@ -401,7 +400,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8
   },
-  // Shrinks to the menu it's in: the menu settles at its 200 minimum, narrower than an icon, the gap and
+  // Shrinks to the menu it's in, 200 wide, narrower than an icon, the gap and
   // a full 150 of text, so a long description ran through the row's right padding to the border (seen
   // 2026-11-25 in PuckTastic: Face-Off's "Race the tap on every score").
   itemLabelColumn: {
@@ -425,12 +424,11 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: MENU_BORDER_WIDTH,
     elevation: 8,
-    maxWidth: MENU_MAX_WIDTH,
-    minWidth: MENU_MIN_WIDTH,
     shadowColor: '#000000',
     shadowOffset: { height: 2, width: 0 },
     shadowOpacity: 0.3,
-    shadowRadius: 8
+    shadowRadius: 8,
+    width: MENU_WIDTH
   },
   // Separate from `menu` itself - a ScrollView's own style sets the scrolling frame's bounds
   // (including the maxHeight that actually caps it), while padding/gap belong to its

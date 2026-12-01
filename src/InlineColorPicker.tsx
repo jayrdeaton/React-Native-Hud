@@ -84,6 +84,7 @@ interface Props {
   // reads consistently for both players) but renders disabled with an X, rather than being
   // silently removed from the list. Unless allowSwapTaken is set - see that prop.
   takenValue?: string
+  takenValues?: readonly string[]
   // Lets a tap on the taken swatch swap the two colors (this picker takes it, the other slot takes
   // this picker's old color) instead of being disabled - useful when the "other" slot is CPU-
   // controlled, not a second real person's choice to step on. Leave unset when the other slot is a
@@ -141,7 +142,7 @@ function SwatchDrawing({ size, children }: { size: number; children: ReactNode }
 // Renders inline rather than as a full-screen modal, scoped to its own panel - a modal color
 // picker would block the whole screen for one player while another can't touch their own panel at
 // the same time, which defeats the point of a split-screen lobby.
-export function InlineColorPicker({ id, host, value, onChange, previewValue, swatches = defaultColors, takenValue, allowSwapTaken, dark, align: forcedAlign, alignOverride, icon = 'palette', tag, labelFontFamily = MONO_FONT, autoDismiss = true, columns, size = DEFAULT_SIZE, renderSwatch, bounds }: Props) {
+export function InlineColorPicker({ id, host, value, onChange, previewValue, swatches = defaultColors, takenValue, takenValues, allowSwapTaken, dark, align: forcedAlign, alignOverride, icon = 'palette', tag, labelFontFamily = MONO_FONT, autoDismiss = true, columns, size = DEFAULT_SIZE, renderSwatch, bounds }: Props) {
   const menuBg = dark ? '#000000' : '#FFFFFF'
   const { width: windowWidth } = useWindowDimensions()
   const { width: swatchesWidth, height: swatchesHeight } = getInlineColorPickerContentSize(swatches.length, windowWidth, columns)
@@ -194,7 +195,8 @@ export function InlineColorPicker({ id, host, value, onChange, previewValue, swa
         <ScrollView style={[styles.swatches, { backgroundColor: menuBg, borderColor: displayValue, width: swatchesWidth, maxHeight }]} contentContainerStyle={styles.swatchesContent} showsVerticalScrollIndicator={false}>
           {swatches.map((swatch) => {
             const selected = swatch.value.toLowerCase() === value.toLowerCase()
-            const taken = !selected && !!takenValue && swatch.value.toLowerCase() === takenValue.toLowerCase()
+            const swatchColor = swatch.value.toLowerCase()
+            const taken = !selected && (takenValue?.toLowerCase() === swatchColor || takenValues?.some((color) => color.toLowerCase() === swatchColor))
             const swappable = taken && allowSwapTaken
             const swatchDisplay = displayFor(swatch.value)
             const contrast = getContrastColor(swatchDisplay)

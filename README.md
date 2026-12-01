@@ -42,10 +42,14 @@ corner of the screen.
   heading in the same style under the divider above it, for one the menu's title doesn't name. The trigger shows the selected option's
   icon when the menu is one single-select section; `staticIcon` keeps `icon` there instead, for a
   setting whose options' icons another trigger in the row shares (Air Hockey's puck size and paddle
-  size). `ControlSchemePicker` takes `title` too ('Control scheme' unless given).
+  size). `ControlSchemePicker` takes `title` too ('Control scheme' unless given). A single-select
+  section's `takenValue`, or `takenValues` for several other seats' (0.42.0+), keeps those options in the
+  menu, disabled; `ControlSchemePicker` takes both. The menu is one width whatever its options say, so it never
+  scrolls sideways.
 - **`InlineColorPicker`**: swatch-grid color popover, columns auto-clamped to 4 or 5 (the default
   `swatches` list is exactly 20 colors, so that's the only range that fills every row completely),
-  with an optional "taken" color (shown disabled, or swappable). The trigger itself is a `size`-
+  with an optional `takenValue`, or `takenValues` for several (0.42.0+), taken by other seats (shown disabled, or swappable where
+  `allowSwapTaken` is enabled). The trigger itself is a `size`-
   configurable circle showing either an `icon` or a short `tag` (e.g. a saved player identity's own
   initial or emoji) - `tag` renders at a larger ratio automatically when it's an emoji, since an
   emoji glyph reads visually smaller than a bold letter at the same font size. `renderSwatch`
@@ -78,7 +82,9 @@ corner of the screen.
   profile is selected (e.g. `'Snake only'`: the pick is kept in this game, not on the profile), and
   `showColor={false}` leaves the Color row out (e.g. a CPU seat set to "None"). `caption` (0.40.0+,
   with `@tastic/profile` 0.29.0+) is a small line over the seat button's label naming the seat
-  ("Player", "Player 2"), handed to whichever picker the seat draws.
+  ("Player", "Player 2"), handed to whichever picker the seat draws. `takenProfileIds` and
+  `takenColors` (0.42.0+, with `@tastic/profile` 0.32.0+) mark several other seats' profiles and colors
+  taken, as `takenProfileId` and `takenColor` mark one's.
   Ported from five apps' own near-identical `PlayerSetupPanel.tsx`/`LobbyPlayerPanel.tsx`
   (AirHockey, BoxHockey, Pong, LightCycles, Snake), which had all independently converged on this
   exact skeleton. See "The secondPicker slot" below before wiring up that one prop.
@@ -457,6 +463,8 @@ first-class export of this package: it wraps `useAutoAlign`'s result and re-deri
 decision (and `maxHeight`) against the zone's real edge, via `@tastic/split-screen`'s
 `useZoneBounds()`, instead of the window edge - including correcting for a 180°-rotated zone
 inverting `PopoverBody`'s local 'above'/'below' labels relative to their real-world direction.
+In a zone with a whole rectangle of its own (`@tastic/split-screen` 0.7.0's `FourZoneLayout`, a player's
+quarter) it keeps the popover inside all four edges, so it decides `align` there as well.
 `@tastic/split-screen` is a peer dependency of this package because of this hook specifically - it's
 only ever imported if you actually call `useZoneClampedAlign`.
 
@@ -786,9 +794,11 @@ const { open } = useGuide()
   and win condition. Shared illustrations for the arcade games: `SwipeHint` (animated finger sweeping
   toward an arrowhead; `pointer='mouse'` for a desktop seat that plays by dragging), `DirectionKeysHint`
   (an inverted-T of key caps, its keyboard counterpart; pass the seat's real keys as `labels`, arrow
-  icons when omitted, `axis='vertical'` for up/down-only games), `SeatDiagram` (a phone split into two
-  seat-colored halves) and `SeatDevicesHint` (its desktop counterpart: a keyboard and/or mouse, each in
-  the color of the seat using it). All take their colors from the theme's primary/secondary by default. Give every
+  icons when omitted, `axis='vertical'` for up/down-only games), `SeatDiagram` (two halves by
+  default, or three/four fixed party seats with `playerCount`, `seatColors` and `seatLabels`,
+  `rotateFarPlayers={false}` at a computer) and
+  `SeatDevicesHint` (its desktop counterpart: a keyboard and/or mouse, each in the color of the seat
+  using it). All take their colors from the theme by default. Give every
   card an illustration: the pager sizes all pages to the tallest, so a card without one leaves a gap.
 - **Card titles take the game's title lettering.** Under `LetteringProvider` (`@tastic/shell` mounts it from a
   pack's `titleStyle`), each card's title is drawn in its `title` over the card's own `headlineSmall` bold, so
@@ -986,8 +996,8 @@ resolve module".
 | `react-native-safe-area-context` | >=5.0.0 | main entry and `./lobby` (`useZoneClampedAlign`), `./chrome` (`BaseSettingsDialog`) |
 | `@tastic/core` | >=0.15.0, optional | main entry: `BaseSettingsDialog` and `ControlSchemePicker` (`useIsTouchPrimaryDevice`), `InlineColorPicker` and `TriggerGauge` (`clamp`), `ContentGutter` (`computeContentBounds`); `./chrome` (`BaseSettingsDialog`, `InlineColorPicker`, `ContentGutter`); `./lobby` (`PlayerSetupPanel`'s color picker). 0.15 is where the OS turns the screen and core stops drawing a turn: this package follows no turn of its own, so on core 0.14 its dialogs and popovers would stay upright on a turned screen |
 | `@rific/updater` | >=0.4.0, optional | main entry and `./chrome`: `BaseSettingsDialog`, `UpdateDialog` |
-| `@tastic/profile` | >=0.15.0, optional | main entry: `PlayerSetupPanel` (its seat button is `ProfilePicker` or `OptionPicker`, first shipped in 0.15.0), `AchievementUnlockList` (`ProfileChip`); `./lobby` (`PlayerSetupPanel`) |
-| `@tastic/split-screen` | >=0.5.0, optional | main entry and `./lobby`: `useZoneClampedAlign` |
+| `@tastic/profile` | >=0.32.0, optional | main entry: `PlayerSetupPanel` (its seat button is `ProfilePicker` or `OptionPicker`; `takenColors` is its color page's `takenValues`, first shipped in 0.32.0), `AchievementUnlockList` (`ProfileChip`); `./lobby` (`PlayerSetupPanel`) |
+| `@tastic/split-screen` | >=0.7.0, optional | main entry and `./lobby`: `useZoneClampedAlign` (a zone's whole `rect`, first shipped in 0.7.0) |
 | `@shopify/react-native-skia` | >=2.6.0, optional | `TriggerGaugeHost`'s gauge (loaded when one mounts) and `./skia` |
 | `@tastic/achievements` | >=0.2.0, optional | `AchievementCatalogSection`, `AchievementUnlockList`, type-only (`AchievementCatalogRow`, first exported in 0.2.0; `AchievementTier`); `./chrome` needs it installed only to type-check |
 

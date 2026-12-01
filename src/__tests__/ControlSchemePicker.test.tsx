@@ -169,6 +169,15 @@ describe('ControlSchemePicker', () => {
       expect(rowProps('Arrows').disabled).toBe(true)
     })
 
+    it("keeps several party seats' schemes visible but disabled", async () => {
+      await renderPicker({ takenValues: ['wasd', 'arrows'] })
+
+      await open()
+
+      expect(rowProps('WASD').disabled).toBe(true)
+      expect(rowProps('Arrows').disabled).toBe(true)
+    })
+
     it('leaves every option enabled and selectable when no takenValue is given', async () => {
       const onChange = jest.fn()
       await renderPicker({ onChange })

@@ -2,6 +2,7 @@ import { getColorRoles } from '@rific/auto-paper'
 import { IconButton, TouchableRipple } from '@rific/feedback-press'
 import { act, render } from '@testing-library/react'
 import { ReactNode, useEffect } from 'react'
+import { ScrollView } from 'react-native'
 import { Text } from 'react-native-paper'
 
 import { mockMeasureInWindow } from '../__mocks__/react-native'
@@ -242,6 +243,17 @@ describe('SectionedDropdown', () => {
       expect(rowProps('Alpha').disabled).toBeFalsy()
       expect(section.onChange).toHaveBeenCalledWith('c')
     })
+
+    it("keeps several other seats' schemes visible but disabled", async () => {
+      const section = makeSingle({ takenValues: ['b', 'c'] })
+      await renderDropdown([section])
+
+      await open()
+
+      expect(rowProps('Bravo').disabled).toBe(true)
+      expect(rowProps('Charlie').disabled).toBe(true)
+      expect(rowProps('Alpha').disabled).toBeFalsy()
+    })
   })
 
   describe('allClear', () => {
@@ -440,6 +452,19 @@ describe('SectionedDropdown', () => {
     await open()
 
     expect(bodyText()).toContain('Alpha')
+  })
+})
+
+// On iOS a scroller with only a least and a most width settles at its least, and lays its rows out at whatever
+// the longest wants: the menu then scrolls sideways by the difference.
+describe('the menu', () => {
+  it('has one definite width, whatever its rows say', async () => {
+    await renderDropdown([makeSingle({ options: [{ value: 'a', label: 'Alpha', description: 'A long enough line to be wider than the menu it is in' }] })])
+    await open()
+    const { style } = (ScrollView as unknown as jest.Mock).mock.calls.at(-1)[0]
+    expect(StyleSheetFlatten(style)).toMatchObject({ width: 200 })
+    expect(StyleSheetFlatten(style)).not.toHaveProperty('minWidth')
+    expect(StyleSheetFlatten(style)).not.toHaveProperty('maxWidth')
   })
 })
 

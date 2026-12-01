@@ -51,6 +51,7 @@ export interface PlayerSetupPanelProps<C extends string = string> {
   // removed from it entirely. Unless allowSwapTaken is set (the other seat is the CPU), which lets
   // it be picked so the caller can swap the two - see InlineColorPicker's own doc.
   takenColor?: string
+  takenColors?: readonly string[]
   allowSwapTaken?: boolean
   // A short line under the seat button's Color row while a profile is selected, saying where the
   // color applies (e.g. 'Snake only': the pick is kept in this game, not on the profile). Left out
@@ -88,6 +89,7 @@ export interface PlayerSetupPanelProps<C extends string = string> {
   profiles?: Profile[]
   selectedProfileId?: string | null
   takenProfileId?: string | null
+  takenProfileIds?: readonly string[]
   // What the seat button shows before any profile's selected - this seat's own 'P1'/'P2' (see
   // ProfilePicker's own doc for why it's never "Player"). Required whenever profiles is provided,
   // since the trigger always needs some idle text.
@@ -151,7 +153,7 @@ export interface PlayerSetupPanelProps<C extends string = string> {
 // Owns its own popover host shared by its own pickers unless a `host` is passed in to share with
 // another panel (or a shared-controls row) instead - same convention as every popover-hosting
 // component in this package.
-export function PlayerSetupPanel<C extends string = string>({ idPrefix, host, label, labelFontFamily, color, onColorChange, swatches, takenColor, allowSwapTaken, colorCaption, showColor = true, colorAlignOverride, isHuman, secondPicker, secondPickerId, ready, onToggleReady, dark, showReadyButton = true, profiles, selectedProfileId, takenProfileId, guestLabel, caption, nullLabel, onProfileSelect, onManageProfiles, cpuDifficulty, cpuDifficultyOptions, onCpuDifficultyChange, humanIcon = 'face-man', cpuIcon = 'robot', previewValue, triggerStyle, readySurfaceColor, useSeatPickerAlign }: PlayerSetupPanelProps<C>) {
+export function PlayerSetupPanel<C extends string = string>({ idPrefix, host, label, labelFontFamily, color, onColorChange, swatches, takenColor, takenColors, allowSwapTaken, colorCaption, showColor = true, colorAlignOverride, isHuman, secondPicker, secondPickerId, ready, onToggleReady, dark, showReadyButton = true, profiles, selectedProfileId, takenProfileId, takenProfileIds, guestLabel, caption, nullLabel, onProfileSelect, onManageProfiles, cpuDifficulty, cpuDifficultyOptions, onCpuDifficultyChange, humanIcon = 'face-man', cpuIcon = 'robot', previewValue, triggerStyle, readySurfaceColor, useSeatPickerAlign }: PlayerSetupPanelProps<C>) {
   const ownHost = usePopoverHost()
   const popover = host ?? ownHost
   // Checking *this panel's own* ids, not just "is anything open on the host" - when `host` is
@@ -173,7 +175,7 @@ export function PlayerSetupPanel<C extends string = string>({ idPrefix, host, la
   // The seat's color as it's drawn (see previewValue); `color` itself stays the saved one.
   const drawn = previewValue ? previewValue(color) : color
 
-  const colorSection: ProfilePickerColorSection | undefined = showColor ? { value: color, onChange: onColorChange, swatches, takenValue: takenColor, allowSwapTaken, caption: showProfilePicker && selectedProfile ? colorCaption : undefined, previewValue } : undefined
+  const colorSection: ProfilePickerColorSection | undefined = showColor ? { value: color, onChange: onColorChange, swatches, takenValue: takenColor, takenValues: takenColors, allowSwapTaken, caption: showProfilePicker && selectedProfile ? colorCaption : undefined, previewValue } : undefined
   // The seat button's dropdown is placed here rather than by the caller: inside a
   // @tastic/split-screen zone (2 Player) it has to stay in that player's half, which
   // useZoneClampedAlign does, and outside one it's useAutoAlign's own placement (or the host's own,
@@ -186,7 +188,7 @@ export function PlayerSetupPanel<C extends string = string>({ idPrefix, host, la
   return (
     <View style={[styles.panel, ownPopoverOpen && styles.panelOpen]}>
       {showProfilePicker ? (
-        <ProfilePicker idPrefix={idPrefix} host={popover} profiles={profiles!} selectedId={selectedProfileId ?? null} takenId={takenProfileId} color={drawn} dark={dark} guestLabel={guestLabel ?? 'GUEST'} caption={caption} nullLabel={nullLabel} onSelect={(profile: Profile | null) => onProfileSelect?.(profile)} onManage={onManageProfiles} colorSection={colorSection} alignOverride={seatPickerAlign} triggerStyle={triggerStyle} />
+        <ProfilePicker idPrefix={idPrefix} host={popover} profiles={profiles!} selectedId={selectedProfileId ?? null} takenId={takenProfileId} takenIds={takenProfileIds} color={drawn} dark={dark} guestLabel={guestLabel ?? 'GUEST'} caption={caption} nullLabel={nullLabel} onSelect={(profile: Profile | null) => onProfileSelect?.(profile)} onManage={onManageProfiles} colorSection={colorSection} alignOverride={seatPickerAlign} triggerStyle={triggerStyle} />
       ) : showCpuDifficulty ? (
         <OptionPicker id={getCpuDifficultyPopoverId(idPrefix)} host={popover} caption={caption} options={cpuDifficultyOptions!} value={cpuDifficulty!} onChange={onCpuDifficultyChange!} color={drawn} dark={dark} icon={cpuIcon} colorSection={colorSection} alignOverride={seatPickerAlign} triggerStyle={triggerStyle} />
       ) : (
@@ -202,7 +204,7 @@ export function PlayerSetupPanel<C extends string = string>({ idPrefix, host, la
           {/* The fallback swatch, for a seat with no button: a human slot shows the selected
           profile's own tag when it has one, falling back to humanIcon; a non-human slot always
           falls back to cpuIcon. */}
-          {!seatButton && <InlineColorPicker id={getColorPopoverId(idPrefix)} host={popover} value={color} onChange={onColorChange} swatches={swatches} takenValue={takenColor} allowSwapTaken={allowSwapTaken} previewValue={previewValue} alignOverride={colorAlignOverride} dark={dark} tag={isHuman ? selectedProfile?.tag : undefined} icon={isHuman ? humanIcon : cpuIcon} />}
+          {!seatButton && <InlineColorPicker id={getColorPopoverId(idPrefix)} host={popover} value={color} onChange={onColorChange} swatches={swatches} takenValue={takenColor} takenValues={takenColors} allowSwapTaken={allowSwapTaken} previewValue={previewValue} alignOverride={colorAlignOverride} dark={dark} tag={isHuman ? selectedProfile?.tag : undefined} icon={isHuman ? humanIcon : cpuIcon} />}
 
           {secondPicker}
         </View>

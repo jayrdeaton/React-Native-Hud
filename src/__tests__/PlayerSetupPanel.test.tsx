@@ -187,6 +187,12 @@ describe('PlayerSetupPanel', () => {
       expect(optionPickerProps().colorSection).toEqual(expect.objectContaining({ value: '#3366ff', takenValue: '#00ff00', allowSwapTaken: true }))
     })
 
+    it('passes the other seats’ profiles and colors through to the pickers', () => {
+      const takenColors = ['#00ff00', '#ff00ff']
+      renderPanel({ profiles: [ADA], selectedProfileId: 'a', onProfileSelect: jest.fn(), takenProfileIds: ['b', 'c'], takenColors })
+      expect(profilePickerProps()).toEqual(expect.objectContaining({ takenIds: ['b', 'c'], colorSection: expect.objectContaining({ takenValues: takenColors }) }))
+    })
+
     it('captions it with colorCaption only while a profile is selected', () => {
       const { unmount } = renderPanel({ profiles: [ADA], selectedProfileId: 'a', onProfileSelect: jest.fn(), colorCaption: 'Snake only' })
       expect(profilePickerProps().colorSection.caption).toBe('Snake only')

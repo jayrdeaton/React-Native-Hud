@@ -104,4 +104,21 @@ describe('useZoneClampedAlign', () => {
     expect(result.current.verticalAlign).toBe('below')
     expect(result.current.maxHeight).toBe(688)
   })
+
+  it('keeps a party popover inside its quarter and flips both axes for a rotated far-side seat', () => {
+    const zone: ZoneBounds = { rect: { left: 0, top: 0, right: 400, bottom: 400 }, sharedEdgeY: 200, zoneSide: 'aboveShared', rotated: true }
+    ;(useZoneBounds as jest.Mock).mockReturnValue(zone)
+
+    const { result, rerender } = renderHook(({ open }) => useZoneClampedAlign(open, 120, 100), {
+      initialProps: { open: false }
+    })
+
+    result.current.triggerRef.current = fakeTrigger(350, 300, 44, 44)
+    act(() => rerender({ open: true }))
+
+    expect(result.current.align).toBe('left')
+    expect(result.current.verticalAlign).toBe('below')
+    expect(result.current.maxHeight).toBe(288)
+    expect(result.current.measured).toBe(true)
+  })
 })

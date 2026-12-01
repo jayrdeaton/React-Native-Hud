@@ -1182,3 +1182,16 @@ Jay, on CardTastic's Stats sideways: "The header reserves a bunch of the vertica
 - **Downstream:** `@tastic/shell`'s stats screen passes both; CardTastic's Daily board passes `maxContentWidth` (its `ScreenFrame` had the cap). HexFleet's Continue, Battle History, Stats and Achievements, ArcheryDuel, Minesweeper and Otto's Orchard get the band's removal with no change, in a landscape window only (HexFleet's own ScrollScreen draws the old header by hand, and would differ from them there). **Not done:** `@tastic/profile`'s Profiles and Edit Profile screens draw the same band themselves.
 - **Seen** on CardTastic's web build through a Metro overlay (dark): 874x402 and 667x375 (the whole calendar on screen at the top, both), 1180x820, 402x874 (unchanged), the game menu open and closed by a press on the margin, Back with it open, a scroll started on the margin, the Daily board with its title scrolled away. **Not seen:** a device, an iPhone's side insets, Android, light mode.
 - **Tests:** `BaseStatsScreen.test.tsx`' "in a landscape window".
+
+## Parties: several seats taken at once (2026-11-30, released in 0.42.0)
+
+For three and four people in one loadout (`@tastic/shell`'s party loadout, DuelTastic's FOUR_PLAYER.md). All additive: two-seat callers pass what they did.
+
+- `PlayerSetupPanel`'s `takenColors` and `takenProfileIds`, `InlineColorPicker`'s and `SectionedDropdown`'s (and `ControlSchemePicker`'s) `takenValues`: every other seat's, beside the single ones.
+- `useZoneClampedAlign` keeps a menu inside its zone's whole `rect` where the layout gives one (`@tastic/split-screen`'s `FourZoneLayout`), swapping the side it opens on for a turned zone; a `DualZoneLayout` zone has no `rect` and is placed as before.
+- The guide's `SeatDiagram` draws three and four seats (`playerCount`, `seatColors`, `seatLabels`).
+- Needs `@tastic/profile` 0.32.0 (`takenValues`, `takenIds`) and `@tastic/split-screen` 0.7.0 (`rect`), the peer floors.
+
+## Dial menus never scroll sideways (2026-11-30, released in 0.42.0)
+
+Jay: "Sometimes those dropdowns scroll around sideways, which I don't ever want them to." `SectionedDropdown`'s menu had a `minWidth` of 200 and a `maxWidth` of 220: on iOS the frame settled at 200 while its content was laid out as wide as its longest row wanted, 213.5 in Trap's Arena menu (a 150pt description), so it slid by the difference and the rows' right ends were past the frame. Read out of the running app (lldb, `recursiveDescription`'s `contentSize`): 213.5 in 200 before, 199 in 200 after. One definite width now, `MENU_WIDTH` (200, what it had settled at), which is also what `useAutoAlign` is told. The other menus already had one (`LabeledDropdown`, `InlineColorPicker`, profile's `PickerMenu`, 216 in 216). **A vertical scroller in a popover needs a definite width, never a least and a most.** Pinned by `SectionedDropdown.test.tsx` ("the menu").
