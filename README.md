@@ -346,7 +346,7 @@ either row is, never on Android (its silent mode leaves media playing) or the we
 A game's own settings go in two slots. `children` renders between Appearance and Check for Updates
 (board options, CPU difficulty, a stats backup). `leading` (0.29.0+) renders first, above every shared
 row, for what someone opening Settings from that game is most likely there for (its rules); when it's
-given, the shared rows get a GENERAL label under it. Omit `leading` (or pass `null`) and the sheet is
+given, the shared rows get a GENERAL label under it (from 0.43.1, only when there's a shared toggle row to head: an app with none, How Big? on the web, gets neither the label nor an empty group's gap). Omit `leading` (or pass `null`) and the sheet is
 exactly as before. The shared rows that read their own state take explicit opt-outs instead:
 `hideSound`, `hideHaptics`, `hideAppearance` and `hideUpdateCheck` (all default `false`).
 

@@ -193,6 +193,11 @@ export function BaseSettingsDialog({ visible, onDismiss, version, deferBottomEdg
   // See the note's own comment below
   const silentNote = Platform.OS !== 'ios' ? null : showSound && showMusic ? 'Silent mode mutes sound and music' : showSound ? 'Silent mode mutes sound' : showMusic ? 'Silent mode mutes music' : null
   const hasLeading = leading !== undefined && leading !== null && leading !== false
+  // Whether the group of toggles under the header has any row at all. Without one (an app with no sound
+  // on the web, How Big?), the group isn't drawn: an empty one still took the 24pt gap between
+  // sections, which stood between the header and APPEARANCE (Jay, 2026-12-03), and its GENERAL label
+  // stood over nothing.
+  const hasToggles = showEdgeGuard || showKeepAwake || showSound || showMusic || showHaptics || onShowHowToPlay !== undefined || onShowProfiles !== undefined
 
   // The whole output goes through one Portal to the root, into a pass-through ScreenFrame with its own
   // Portal.Host, and the Dialog and the two ConfirmDialogs below portal into THAT host, so the sheet
@@ -222,15 +227,16 @@ export function BaseSettingsDialog({ visible, onDismiss, version, deferBottomEdg
                 between sections below) - same bare-row shape for all of them, no segmented control
                 and no section heading (each row's own label already says what it is). Haptics only
                 joins on native - there's nothing for it to control on web. */}
-                <View style={styles.toggleGroup}>
-                  {/* Unlabeled while it opens the sheet (each row's own label says what it is); labeled
+                {hasToggles && (
+                  <View style={styles.toggleGroup}>
+                    {/* Unlabeled while it opens the sheet (each row's own label says what it is); labeled
                   once an app's leading sections sit above it, like every other section after a gap. */}
-                  {hasLeading && (
-                    <Text variant='labelMedium' style={[styles.sectionLabel, styles.toggleGroupLabel, { color: colors.onSurfaceVariant }, lettering]}>
-                      GENERAL
-                    </Text>
-                  )}
-                  {/* iOS and Android. On iOS the app mirrors it into UserDefaults for
+                    {hasLeading && (
+                      <Text variant='labelMedium' style={[styles.sectionLabel, styles.toggleGroupLabel, { color: colors.onSurfaceVariant }, lettering]}>
+                        GENERAL
+                      </Text>
+                    )}
+                    {/* iOS and Android. On iOS the app mirrors it into UserDefaults for
                   @tastic/edge-guard's config plugin swizzle to read, guarding the top (Notification
                   Center/Control Center) and the bottom (home-indicator swipe, incidentally
                   Reachability too). On Android the app hands it to edge-guard's
@@ -239,171 +245,172 @@ export function BaseSettingsDialog({ visible, onDismiss, version, deferBottomEdg
                   way it's the same "Require second swipe". Off by default: a deliberate opt-in for
                   whoever's actually hit an accidental-swipe-near-an-edge problem mid-game and come
                   looking for a fix, not a surprise every player gets by default. */}
-                  {showEdgeGuard && (
-                    <TouchableRipple onPress={() => onDeferBottomEdgeGestures!(!deferBottomEdgeGestures)} style={styles.toggleButton} accessibilityLabel={`Edge guard ${deferBottomEdgeGestures ? 'on' : 'off'}`}>
-                      <View style={styles.toggleContent}>
-                        <SettingIcon source={deferBottomEdgeGestures ? 'shield-check-outline' : 'shield-off-outline'} color={deferBottomEdgeGestures ? colors.tertiary : colors.onSurfaceVariant} containerColor={deferBottomEdgeGestures ? colors.tertiaryContainer : colors.surfaceVariant} />
-                        <View style={styles.flexShrink}>
-                          <Text variant='bodyLarge' style={{ color: colors.onSurface }}>
-                            Edge Guard
-                          </Text>
-                          <Text variant='bodySmall' numberOfLines={1} style={{ color: colors.onSurfaceVariant }}>
-                            Require second swipe
-                          </Text>
+                    {showEdgeGuard && (
+                      <TouchableRipple onPress={() => onDeferBottomEdgeGestures!(!deferBottomEdgeGestures)} style={styles.toggleButton} accessibilityLabel={`Edge guard ${deferBottomEdgeGestures ? 'on' : 'off'}`}>
+                        <View style={styles.toggleContent}>
+                          <SettingIcon source={deferBottomEdgeGestures ? 'shield-check-outline' : 'shield-off-outline'} color={deferBottomEdgeGestures ? colors.tertiary : colors.onSurfaceVariant} containerColor={deferBottomEdgeGestures ? colors.tertiaryContainer : colors.surfaceVariant} />
+                          <View style={styles.flexShrink}>
+                            <Text variant='bodyLarge' style={{ color: colors.onSurface }}>
+                              Edge Guard
+                            </Text>
+                            <Text variant='bodySmall' numberOfLines={1} style={{ color: colors.onSurfaceVariant }}>
+                              Require second swipe
+                            </Text>
+                          </View>
                         </View>
-                      </View>
-                    </TouchableRipple>
-                  )}
+                      </TouchableRipple>
+                    )}
 
-                  {/* The app's own useKeepAwake('game') does the keeping awake; this only flips the shared setting. */}
-                  {showKeepAwake && (
-                    <TouchableRipple onPress={() => setKeepAwakeSettings({ enabled: !keepAwakeSettings.enabled })} style={styles.toggleButton} accessibilityLabel={`Keep awake ${keepAwakeSettings.enabled ? 'on' : 'off'}`}>
-                      <View style={styles.toggleContent}>
-                        <SettingIcon source={keepAwakeSettings.enabled ? 'eye' : 'eye-closed'} color={keepAwakeSettings.enabled ? colors.tertiary : colors.onSurfaceVariant} containerColor={keepAwakeSettings.enabled ? colors.tertiaryContainer : colors.surfaceVariant} />
-                        <View style={styles.flexShrink}>
-                          <Text variant='bodyLarge' style={{ color: colors.onSurface }}>
-                            Keep Awake
-                          </Text>
-                          <Text variant='bodySmall' numberOfLines={1} style={{ color: colors.onSurfaceVariant }}>
-                            Stop auto-lock mid-match
-                          </Text>
+                    {/* The app's own useKeepAwake('game') does the keeping awake; this only flips the shared setting. */}
+                    {showKeepAwake && (
+                      <TouchableRipple onPress={() => setKeepAwakeSettings({ enabled: !keepAwakeSettings.enabled })} style={styles.toggleButton} accessibilityLabel={`Keep awake ${keepAwakeSettings.enabled ? 'on' : 'off'}`}>
+                        <View style={styles.toggleContent}>
+                          <SettingIcon source={keepAwakeSettings.enabled ? 'eye' : 'eye-closed'} color={keepAwakeSettings.enabled ? colors.tertiary : colors.onSurfaceVariant} containerColor={keepAwakeSettings.enabled ? colors.tertiaryContainer : colors.surfaceVariant} />
+                          <View style={styles.flexShrink}>
+                            <Text variant='bodyLarge' style={{ color: colors.onSurface }}>
+                              Keep Awake
+                            </Text>
+                            <Text variant='bodySmall' numberOfLines={1} style={{ color: colors.onSurfaceVariant }}>
+                              Stop auto-lock mid-match
+                            </Text>
+                          </View>
                         </View>
-                      </View>
-                    </TouchableRipple>
-                  )}
+                      </TouchableRipple>
+                    )}
 
-                  {/* Side by side, not stacked - neither needs a full row's width (single-line label,
+                    {/* Side by side, not stacked - neither needs a full row's width (single-line label,
                   no description under it the way Edge Guard has), so sharing one row reads
                   just as clearly and takes half the vertical space. toggleRow carries the same
                   edge-alignment negative margin toggleButton normally carries itself; the buttons
                   inside it use toggleButtonInRow (flex: 1) instead so the two don't double up on it.
                   The row itself only renders when at least one of the two will - an empty flex row
                   still eats its own gap/margin otherwise. */}
-                  {(showSound || showMusic || showHaptics) && (
-                    <View style={styles.toggleRow}>
-                      {showSound && (
-                        <TouchableRipple
-                          soundDisabled
-                          onPress={() => {
-                            const enabled = !soundSettings.enabled
-                            setSoundSettings({ enabled })
-                            if (enabled) sound.selection?.()
-                          }}
-                          style={styles.toggleButtonInRow}
-                          accessibilityLabel={`Sound ${soundSettings.enabled ? 'on' : 'off'}`}
-                        >
-                          <View style={styles.toggleContent}>
-                            <SettingIcon source={soundSettings.enabled ? 'volume-high' : 'volume-off'} color={soundSettings.enabled ? colors.tertiary : colors.onSurfaceVariant} containerColor={soundSettings.enabled ? colors.tertiaryContainer : colors.surfaceVariant} />
-                            <Text variant='bodyLarge' style={{ color: colors.onSurface }}>
-                              Sound
-                            </Text>
-                          </View>
-                        </TouchableRipple>
-                      )}
+                    {(showSound || showMusic || showHaptics) && (
+                      <View style={styles.toggleRow}>
+                        {showSound && (
+                          <TouchableRipple
+                            soundDisabled
+                            onPress={() => {
+                              const enabled = !soundSettings.enabled
+                              setSoundSettings({ enabled })
+                              if (enabled) sound.selection?.()
+                            }}
+                            style={styles.toggleButtonInRow}
+                            accessibilityLabel={`Sound ${soundSettings.enabled ? 'on' : 'off'}`}
+                          >
+                            <View style={styles.toggleContent}>
+                              <SettingIcon source={soundSettings.enabled ? 'volume-high' : 'volume-off'} color={soundSettings.enabled ? colors.tertiary : colors.onSurfaceVariant} containerColor={soundSettings.enabled ? colors.tertiaryContainer : colors.surfaceVariant} />
+                              <Text variant='bodyLarge' style={{ color: colors.onSurface }}>
+                                Sound
+                              </Text>
+                            </View>
+                          </TouchableRipple>
+                        )}
 
-                      {/* Music has its own setting, apart from Sound (feedback-press's useMusic plays only
+                        {/* Music has its own setting, apart from Sound (feedback-press's useMusic plays only
                       while it's on). No sound of its own when switched on: the music fading in is
                       the confirmation. */}
-                      {showMusic && (
-                        <TouchableRipple onPress={() => setMusicSettings({ enabled: !musicSettings.enabled })} style={styles.toggleButtonInRow} accessibilityLabel={`Music ${musicSettings.enabled ? 'on' : 'off'}`}>
-                          <View style={styles.toggleContent}>
-                            <SettingIcon source={musicSettings.enabled ? 'music' : 'music-off'} color={musicSettings.enabled ? colors.tertiary : colors.onSurfaceVariant} containerColor={musicSettings.enabled ? colors.tertiaryContainer : colors.surfaceVariant} />
-                            <Text variant='bodyLarge' style={{ color: colors.onSurface }}>
-                              Music
-                            </Text>
-                          </View>
-                        </TouchableRipple>
-                      )}
+                        {showMusic && (
+                          <TouchableRipple onPress={() => setMusicSettings({ enabled: !musicSettings.enabled })} style={styles.toggleButtonInRow} accessibilityLabel={`Music ${musicSettings.enabled ? 'on' : 'off'}`}>
+                            <View style={styles.toggleContent}>
+                              <SettingIcon source={musicSettings.enabled ? 'music' : 'music-off'} color={musicSettings.enabled ? colors.tertiary : colors.onSurfaceVariant} containerColor={musicSettings.enabled ? colors.tertiaryContainer : colors.surfaceVariant} />
+                              <Text variant='bodyLarge' style={{ color: colors.onSurface }}>
+                                Music
+                              </Text>
+                            </View>
+                          </TouchableRipple>
+                        )}
 
-                      {/* Already native-only (see showHaptics's own definition) - hideHaptics can hide
+                        {/* Already native-only (see showHaptics's own definition) - hideHaptics can hide
                       it there too, for a game that's deliberately silent on vibration. */}
-                      {showHaptics && (
-                        <TouchableRipple
-                          hapticDisabled
-                          onPress={() => {
-                            const vibrate = !hapticSettings.vibrate
-                            setHapticSettings({ vibrate })
-                            if (vibrate) forceHapticFeedback()
-                          }}
-                          style={styles.toggleButtonInRow}
-                          accessibilityLabel={`Haptics ${hapticSettings.vibrate ? 'on' : 'off'}`}
-                        >
-                          <View style={styles.toggleContent}>
-                            <SettingIcon source={hapticSettings.vibrate ? 'vibrate' : 'vibrate-off'} color={hapticSettings.vibrate ? colors.tertiary : colors.onSurfaceVariant} containerColor={hapticSettings.vibrate ? colors.tertiaryContainer : colors.surfaceVariant} />
-                            <Text variant='bodyLarge' style={{ color: colors.onSurface }}>
-                              Haptics
-                            </Text>
-                          </View>
-                        </TouchableRipple>
-                      )}
-                    </View>
-                  )}
+                        {showHaptics && (
+                          <TouchableRipple
+                            hapticDisabled
+                            onPress={() => {
+                              const vibrate = !hapticSettings.vibrate
+                              setHapticSettings({ vibrate })
+                              if (vibrate) forceHapticFeedback()
+                            }}
+                            style={styles.toggleButtonInRow}
+                            accessibilityLabel={`Haptics ${hapticSettings.vibrate ? 'on' : 'off'}`}
+                          >
+                            <View style={styles.toggleContent}>
+                              <SettingIcon source={hapticSettings.vibrate ? 'vibrate' : 'vibrate-off'} color={hapticSettings.vibrate ? colors.tertiary : colors.onSurfaceVariant} containerColor={hapticSettings.vibrate ? colors.tertiaryContainer : colors.surfaceVariant} />
+                              <Text variant='bodyLarge' style={{ color: colors.onSurface }}>
+                                Haptics
+                              </Text>
+                            </View>
+                          </TouchableRipple>
+                        )}
+                      </View>
+                    )}
 
-                  {/* iOS's silent mode mutes Sound and Music: feedback-press plays them in the ambient audio
+                    {/* iOS's silent mode mutes Sound and Music: feedback-press plays them in the ambient audio
                   session, the convention for game sounds. A player who doesn't know that thinks the sound
                   is broken (Jay, HexFleet, 2026-11-15), and iOS gives apps no reliable way to read the
                   switch, so the rows can't show it themselves; this says so under them, always, on iOS.
                   Android's silent mode leaves media playing, and the web has none. */}
-                  {silentNote && (
-                    <Text variant='bodySmall' style={[styles.silentNote, { color: colors.onSurfaceVariant }]}>
-                      {silentNote}
-                    </Text>
-                  )}
+                    {silentNote && (
+                      <Text variant='bodySmall' style={[styles.silentNote, { color: colors.onSurfaceVariant }]}>
+                        {silentNote}
+                      </Text>
+                    )}
 
-                  {/* Not a toggle, but it reads like one of the rows above and belongs with them rather than
+                    {/* Not a toggle, but it reads like one of the rows above and belongs with them rather than
                   down in `children` (which sits below Appearance) - this is the "replay the intro"
                   entry point every game's own how-to-play flow shares. Dismisses this dialog first so
                   the guide's own overlay never opens on top of a still-visible Settings card. */}
-                  {onShowHowToPlay && (
-                    <TouchableRipple
-                      onPress={() => {
-                        onDismiss()
-                        onShowHowToPlay()
-                      }}
-                      style={styles.toggleButton}
-                      accessibilityLabel='How to Play'
-                    >
-                      <View style={styles.toggleContent}>
-                        <SettingIcon source='help-circle-outline' color={colors.secondary} containerColor={colors.secondaryContainer} />
-                        <View style={styles.flexShrink}>
-                          <Text variant='bodyLarge' style={{ color: colors.onSurface }}>
-                            How to Play
-                          </Text>
-                          <Text variant='bodySmall' numberOfLines={1} style={{ color: colors.onSurfaceVariant }}>
-                            Replay quick intro
-                          </Text>
+                    {onShowHowToPlay && (
+                      <TouchableRipple
+                        onPress={() => {
+                          onDismiss()
+                          onShowHowToPlay()
+                        }}
+                        style={styles.toggleButton}
+                        accessibilityLabel='How to Play'
+                      >
+                        <View style={styles.toggleContent}>
+                          <SettingIcon source='help-circle-outline' color={colors.secondary} containerColor={colors.secondaryContainer} />
+                          <View style={styles.flexShrink}>
+                            <Text variant='bodyLarge' style={{ color: colors.onSurface }}>
+                              How to Play
+                            </Text>
+                            <Text variant='bodySmall' numberOfLines={1} style={{ color: colors.onSurfaceVariant }}>
+                              Replay quick intro
+                            </Text>
+                          </View>
                         </View>
-                      </View>
-                    </TouchableRipple>
-                  )}
+                      </TouchableRipple>
+                    )}
 
-                  {/* The Profiles screen, one tap from any cog (Jay, 2026-11-20): who plays is chosen on a
+                    {/* The Profiles screen, one tap from any cog (Jay, 2026-11-20): who plays is chosen on a
                   seat, but adding, renaming and retagging people shouldn't need a trip through a setup
                   screen to find. A navigation row like How to Play, so it sits with it, and it closes
                   this dialog before the screen opens. */}
-                  {onShowProfiles && (
-                    <TouchableRipple
-                      onPress={() => {
-                        onDismiss()
-                        onShowProfiles()
-                      }}
-                      style={styles.toggleButton}
-                      accessibilityLabel={`${profilesRow.label}, ${profilesRow.caption}`}
-                    >
-                      <View style={styles.toggleContent}>
-                        <SettingIcon source={profilesRow.icon ?? DEFAULT_PROFILES_ROW.icon!} color={colors.secondary} containerColor={colors.secondaryContainer} />
-                        <View style={styles.flexShrink}>
-                          <Text variant='bodyLarge' style={{ color: colors.onSurface }}>
-                            {profilesRow.label}
-                          </Text>
-                          <Text variant='bodySmall' numberOfLines={1} style={{ color: colors.onSurfaceVariant }}>
-                            {profilesRow.caption}
-                          </Text>
+                    {onShowProfiles && (
+                      <TouchableRipple
+                        onPress={() => {
+                          onDismiss()
+                          onShowProfiles()
+                        }}
+                        style={styles.toggleButton}
+                        accessibilityLabel={`${profilesRow.label}, ${profilesRow.caption}`}
+                      >
+                        <View style={styles.toggleContent}>
+                          <SettingIcon source={profilesRow.icon ?? DEFAULT_PROFILES_ROW.icon!} color={colors.secondary} containerColor={colors.secondaryContainer} />
+                          <View style={styles.flexShrink}>
+                            <Text variant='bodyLarge' style={{ color: colors.onSurface }}>
+                              {profilesRow.label}
+                            </Text>
+                            <Text variant='bodySmall' numberOfLines={1} style={{ color: colors.onSurfaceVariant }}>
+                              {profilesRow.caption}
+                            </Text>
+                          </View>
                         </View>
-                      </View>
-                    </TouchableRipple>
-                  )}
-                </View>
+                      </TouchableRipple>
+                    )}
+                  </View>
+                )}
 
                 {showAppearance && (
                   <View style={styles.section}>
@@ -475,6 +482,9 @@ export function BaseSettingsDialog({ visible, onDismiss, version, deferBottomEdg
 // The backdrop gutter every overlay card keeps from the screen's edges.
 const SHEET_GUTTER = 24
 
+// How far a toggle row's highlight reaches past its icon and its words on each side.
+const ROW_REACH = 12
+
 const styles = StyleSheet.create({
   // The rows' sections, 24pt apart.
   content: {
@@ -503,17 +513,23 @@ const styles = StyleSheet.create({
     width: 36
   },
   // No hairline dividers above and below the scroll area (Paper's MD2-era borders): none of the
-  // fleet's other dialogs draws one, so the sheet matches them (Jay, 2026-10-15).
+  // fleet's other dialogs draws one, so the sheet matches them (Jay, 2026-10-15). Half the card's 24pt
+  // side inset (Paper's is all 24): the other 12 is the scroll content's own (scrollContent), so a row
+  // can reach into it (ROW_REACH).
   scrollArea: {
     borderBottomWidth: 0,
     borderTopWidth: 0,
-    marginBottom: 0
+    marginBottom: 0,
+    paddingHorizontal: 24 - ROW_REACH
   },
   // The header and the rows scroll together: the card's 24pt inset above the header, the overlay
-  // cards' 16pt gap between it and the rows, and 16pt below the last row before the Done row.
+  // cards' 16pt gap between it and the rows, and 16pt below the last row before the Done row. The
+  // other half of the card's side inset, inside the scroll view, where a row reaching past its icon
+  // stays within the scroll view's bounds.
   scrollContent: {
     gap: 16,
     paddingBottom: 16,
+    paddingHorizontal: ROW_REACH,
     paddingTop: 24
   },
   section: {
@@ -527,17 +543,16 @@ const styles = StyleSheet.create({
     marginBottom: 4,
     paddingLeft: 48
   },
-  // Used to carry marginHorizontal: -12 + paddingHorizontal: 12 (netting to the same inset as
-  // APPEARANCE/SOUND & HAPTICS below, while giving the ripple/hover highlight room to breathe
-  // into the dialog's own gutter beyond that). Removed: this dialog scrolls (Dialog.ScrollArea +
-  // ScrollView above), and on web a ScrollView's own content wrapper clips to its own bounds
-  // regardless of a child's negative margin - confirmed live, the icon's own rounded-square badge
-  // was getting its left edge sliced off by exactly that overhang. No horizontal inset of its own
-  // now - it relies purely on the same dialog padding APPEARANCE/every other row already does,
-  // which can never overflow because it's never negative.
+  // A row reaches ROW_REACH past its icon and its words on both sides (marginHorizontal negative,
+  // paddingHorizontal back), so its press and hover highlight has room around the icon rather than
+  // starting at its edge (Jay, 2026-12-03), while the icon stays lined up with the section labels. It
+  // reaches only into the scroll content's own side padding (scrollContent): when it reached into
+  // the dialog's padding outside the scroll view, the web clipped it and sliced the badge's edge off.
   toggleButton: {
     borderRadius: 12,
+    marginHorizontal: -ROW_REACH,
     overflow: 'hidden',
+    paddingHorizontal: ROW_REACH,
     paddingVertical: 10
   },
   // Same shape as toggleButton, half the row instead of its own width - two of these side by side in
@@ -549,6 +564,7 @@ const styles = StyleSheet.create({
     flexBasis: '45%',
     flexGrow: 1,
     overflow: 'hidden',
+    paddingHorizontal: ROW_REACH,
     paddingVertical: 10
   },
   toggleContent: {
@@ -563,10 +579,11 @@ const styles = StyleSheet.create({
   toggleGroupLabel: {
     marginBottom: 8
   },
-  // No horizontal margin of its own now either - see toggleButton's identical note.
+  // Reaches past its buttons as toggleButton does (each button pads ROW_REACH back in).
   toggleRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 4
+    gap: 4,
+    marginHorizontal: -ROW_REACH
   }
 })

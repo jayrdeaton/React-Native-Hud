@@ -1,4 +1,4 @@
-import { Dialog, useBlurModule, useThemeSettings } from '@rific/auto-paper'
+import { Dialog, FadingScrollView, useBlurModule, useThemeSettings } from '@rific/auto-paper'
 import { useExpoKeepAwake, useKeepAwakeSettings } from '@rific/core'
 import { Button, SoundContext, TouchableRipple, useHapticSettings, useMusicSettings, useSoundSettings } from '@rific/feedback-press'
 import { useUpdater } from '@rific/updater'
@@ -6,7 +6,7 @@ import { useIsTouchPrimaryDevice } from '@tastic/core'
 import { act, render } from '@testing-library/react'
 import { Children, type ReactElement } from 'react'
 import { Platform, ScrollView, useWindowDimensions } from 'react-native'
-import { Icon } from 'react-native-paper'
+import { Icon, Text } from 'react-native-paper'
 
 import { mockBackHandlerAdd } from '../__mocks__/react-native'
 import { BaseSettingsDialog } from '../BaseSettingsDialog'
@@ -504,6 +504,34 @@ describe('BaseSettingsDialog', () => {
     for (const label of ['Sound off', 'Music off', 'Haptics off']) {
       expect(flatStyle(findRippleByLabel(label).style)).toMatchObject({ flexBasis: '45%', flexGrow: 1 })
     }
+    unmount()
+  })
+
+  // Jay, 2026-12-03 (How Big?): the highlight started right at the icon's edge. A row reaches 12pt past
+  // its icon on both sides, only into the scroll content's own padding, so the web never clips it.
+  it("gives each row 12pt of room around its icon, within the scroll content's own padding", () => {
+    Platform.OS = 'ios'
+    ;(useExpoKeepAwake as jest.Mock).mockReturnValue(mockExpoKeepAwake)
+    const { unmount } = render(<BaseSettingsDialog {...baseProps} deferBottomEdgeGestures={false} onDeferBottomEdgeGestures={jest.fn()} />)
+
+    const area = flatStyle((Dialog.ScrollArea as unknown as jest.Mock).mock.lastCall![0].style)
+    const content = flatStyle((FadingScrollView as unknown as jest.Mock).mock.lastCall![0].contentContainerStyle)
+    expect(Number(area.paddingHorizontal) + Number(content.paddingHorizontal)).toBe(24)
+    expect(flatStyle(findRippleByLabel('Keep awake on').style)).toMatchObject({ marginHorizontal: -12, paddingHorizontal: 12 })
+    const haptics = (TouchableRipple as jest.Mock).mock.calls.find(([props]) => String(props.accessibilityLabel).startsWith('Haptics'))![0]
+    expect(flatStyle(haptics.style)).toMatchObject({ paddingHorizontal: 12 })
+    expect(Number(content.paddingHorizontal)).toBeGreaterThanOrEqual(12)
+    unmount()
+  })
+
+  // Jay, 2026-12-03 (How Big?, on the web): with no toggle rows at all the empty group still took a
+  // section's 24pt gap, between the header and APPEARANCE, and its GENERAL label stood over nothing.
+  it('draws no toggle group, and no GENERAL label, when it has no rows', () => {
+    Platform.OS = 'web'
+    const { container, unmount } = render(<BaseSettingsDialog {...baseProps} hideSound leading={<Text>Our own rules</Text>} />)
+
+    expect(container.textContent).not.toContain('GENERAL')
+    expect((TouchableRipple as jest.Mock).mock.calls).toHaveLength(0)
     unmount()
   })
 
