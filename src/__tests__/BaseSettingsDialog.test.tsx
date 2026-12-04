@@ -224,6 +224,17 @@ describe('BaseSettingsDialog', () => {
     unmountSideways()
   })
 
+  it('takes the compact header on any height when asked, and the full one when told not to', () => {
+    const { unmount } = render(<BaseSettingsDialog {...baseProps} compactHeader />)
+    expect((DialogHeader as unknown as jest.Mock).mock.lastCall![0]).toMatchObject({ compact: true })
+    unmount()
+
+    ;(useWindowDimensions as jest.Mock).mockReturnValue(LANDSCAPE)
+    const { unmount: unmountSideways } = render(<BaseSettingsDialog {...baseProps} compactHeader={false} />)
+    expect((DialogHeader as unknown as jest.Mock).mock.lastCall![0]).toMatchObject({ compact: false })
+    unmountSideways()
+  })
+
   // auto-paper's Dialog alone sits 32pt in from the edges and caps at 400; every overlay card sits 24pt
   // in and caps at 360, so on a phone the sheet was 16pt narrower than the confirm that followed it.
   it("is exactly as wide as the overlay cards: 24pt from the frame's edges, capped at 360", () => {

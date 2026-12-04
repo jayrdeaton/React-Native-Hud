@@ -350,6 +350,11 @@ given, the shared rows get a GENERAL label under it. Omit `leading` (or pass `nu
 exactly as before. The shared rows that read their own state take explicit opt-outs instead:
 `hideSound`, `hideHaptics`, `hideAppearance` and `hideUpdateCheck` (all default `false`).
 
+The header is the compact one (the cog beside the title, at half size) where the space is short, as
+every dialog's is (`isCompactDialogHeight`). `compactHeader` (0.43.0+) settles it either way whatever
+the height: `true` for an app that wants the compact header always (How Big?), `false` for the full one
+always. Omit it for the height rule.
+
 A game with player profiles passes `onShowProfiles` (0.36.0+), which adds a Profiles row ("Add or edit
 players") under How to Play, so the roster is one tap from every cog instead of only behind a seat
 picker's Manage row. Like `onShowHowToPlay`, it's called after Settings closes, and it's wired to the

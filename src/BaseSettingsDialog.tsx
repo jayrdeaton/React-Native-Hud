@@ -105,6 +105,10 @@ export interface BaseSettingsDialogProps {
   // label, so every gap between sections is still followed by a label. Omit it (or pass null) where
   // there is nothing to put first: the sheet is then exactly as before.
   leading?: ReactNode
+  // The compact header (the cog beside the title, at half size) whatever the height (How Big?, Jay
+  // 2026-12-03). Omit it and the header is compact only where the space is short (isCompactDialogHeight),
+  // as every game's is.
+  compactHeader?: boolean
 }
 
 // The settings shell every @tastic game shares - the optional edge-guard and keep-awake toggles,
@@ -114,13 +118,13 @@ export interface BaseSettingsDialogProps {
 // is the seam for whatever isn't shared: a game with its own board/difficulty settings (or a stats
 // backup flow, or anything else genuinely specific to it) renders those below Appearance, not by
 // forking this component.
-export function BaseSettingsDialog({ visible, onDismiss, version, deferBottomEdgeGestures, onDeferBottomEdgeGestures, hideSound = false, hideHaptics = false, showMusic = false, hideAppearance = false, hideUpdateCheck = false, onUpdateError, onShowHowToPlay, onShowProfiles, profilesRow = DEFAULT_PROFILES_ROW, children, leading }: BaseSettingsDialogProps) {
+export function BaseSettingsDialog({ visible, onDismiss, version, deferBottomEdgeGestures, onDeferBottomEdgeGestures, hideSound = false, hideHaptics = false, showMusic = false, hideAppearance = false, hideUpdateCheck = false, onUpdateError, onShowHowToPlay, onShowProfiles, profilesRow = DEFAULT_PROFILES_ROW, children, leading, compactHeader: compactHeaderProp }: BaseSettingsDialogProps) {
   const { colors } = useAutoPaperTheme()
   const { label: lettering } = useLettering()
   // The sheet lays out in a frame the window's size (below): the same compact rule as every other
   // dialog's header.
   const window = useWindowDimensions()
-  const compactHeader = isCompactDialogHeight(window.height)
+  const compactHeader = compactHeaderProp ?? isCompactDialogHeight(window.height)
   // The overlay cards' width (ConfirmDialog, the guide, every app's result card): 24pt from the
   // frame's edges, never under a notch, capped at their 360 (overlayStyles.card). auto-paper's Dialog
   // would give the sheet a 32pt margin and a 400 cap, 16pt narrower than a card on a phone, which
