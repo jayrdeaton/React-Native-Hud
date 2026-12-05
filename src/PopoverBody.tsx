@@ -49,6 +49,19 @@ interface Props {
   // trigger flush with the box's edge, like @tastic/profile's plain picker) gets its caret pointing a
   // few px in from its center rather than a notch where the caret's outline crosses the curve.
   cornerRadius?: number
+  // Opens the box beside its trigger instead of above or below it: on its right ('right') or left
+  // ('left'), 8pt clear of it, its top `sideOffset` below the trigger's top (negative: above it), and
+  // its caret on the near edge pointing sideways at the trigger's middle. `align` and `verticalAlign`
+  // are ignored then. useAutoAlign/useZoneClampedAlign with `beside` decide both (AlignResult's
+  // `side` and `sideOffset`); with `side` unset (the default) it opens above or below as ever.
+  side?: 'left' | 'right'
+  sideOffset?: number
+  // The trigger's own height, in px, for the caret beside it. Defaults to triggerSize (a square
+  // trigger, like SectionedDropdown's).
+  triggerHeight?: number
+  // Lays the box out where it is but draws none of it and takes no touches: for a caller measuring
+  // its content (its onLayout) before placing it. SectionedDropdown does, on a menu's first open.
+  hidden?: boolean
 }
 
 // Rendered inline as an absolutely-positioned sibling of its own trigger (never via Portal), so it
@@ -68,16 +81,46 @@ interface Props {
 // box now hangs off a zero-height strip pinned to the wrapper's bottom edge (`bottom: 0`) or top edge
 // (`top: 0`), spanning its width, and sits at the strip's `top: 0` or `bottom: 0`. The web never had
 // the errata and lands exactly where it did.
-export function PopoverBody({ visible, children, align = 'center', verticalAlign = 'below', caretColor, caretBorderColor, caretBorderWidth = 1, triggerSize = 0, cornerRadius = BOX_RADIUS }: Props) {
+export function PopoverBody({ visible, children, align = 'center', verticalAlign = 'below', caretColor, caretBorderColor, caretBorderWidth = 1, triggerSize = 0, cornerRadius = BOX_RADIUS, side, sideOffset = 0, triggerHeight = triggerSize, hidden = false }: Props) {
   // The box hangs outside its row, and a page that drops its off-screen children would take it with one
   // scrolled away.
   useHoldScroll(visible)
   if (!visible) return null
 
+  const ringSize = CARET_SIZE + caretBorderWidth
+  const hiddenStyle = hidden && styles.hidden
+  const pointerEvents = hidden ? 'none' : undefined
+
+  // Beside the trigger: the box hangs off a zero-size point pinned to the wrapper's right edge (opening
+  // right) or left edge (opening left), its top `sideOffset` below the wrapper's top. No percentage
+  // inset, for the same reason as above and below (see the comment over PopoverBody). The caret sits
+  // on the box's near edge, pointing sideways, centred on the trigger's middle but kept past the
+  // box's rounded top corner (the box is slid to stay on screen, so the middle can be near its top).
+  if (side) {
+    const right = side === 'right'
+    const caretCenter = Math.max(triggerHeight / 2 - sideOffset, cornerRadius + ringSize)
+    const caretFill = right ? 'borderRightColor' : 'borderLeftColor'
+    const caretWidthProp = right ? 'borderRightWidth' : 'borderLeftWidth'
+    // How far the triangle reaches past the box's near edge, and where its middle sits along it.
+    const caretPlace = (size: number, halfFootprint: number): ViewStyle => ({ [right ? 'left' : 'right']: -size + CARET_DIP, top: caretCenter - halfFootprint })
+    return (
+      <View style={[styles.sideEdge, right ? styles.sideEdgeRight : styles.sideEdgeLeft, hiddenStyle]} pointerEvents={pointerEvents}>
+        <View style={[styles.content, right ? styles.contentBesideRight : styles.contentBesideLeft, { top: sideOffset }]}>
+          {children}
+          {caretColor && (
+            <>
+              <View style={[styles.caretSideways, caretPlace(ringSize, ringSize), { [caretFill]: caretBorderColor ?? caretColor, [caretWidthProp]: ringSize, borderBottomWidth: ringSize, borderTopWidth: ringSize }]} />
+              <View style={[styles.caretSideways, caretPlace(CARET_SIZE - CARET_RING_OFFSET, CARET_SIZE), { [caretFill]: caretColor, [caretWidthProp]: CARET_SIZE, borderBottomWidth: CARET_SIZE, borderTopWidth: CARET_SIZE }]} />
+            </>
+          )}
+        </View>
+      </View>
+    )
+  }
+
   const above = verticalAlign === 'above'
   const alignStyle = align === 'left' ? styles.contentLeft : align === 'right' ? styles.contentRight : styles.contentCenter
   const verticalStyle = above ? styles.contentAbove : styles.contentBelow
-  const ringSize = CARET_SIZE + caretBorderWidth
 
   // The caret is a width:0 box whose rendered footprint is purely its (symmetric) borders, so
   // pinning its *center* at some offset means placing its own `left`/`right` half a footprint short
@@ -99,7 +142,7 @@ export function PopoverBody({ visible, children, align = 'center', verticalAlign
   const caretEdge = (size: number): ViewStyle => (above ? { bottom: -size + CARET_DIP } : { top: -size + CARET_DIP })
 
   return (
-    <View style={[styles.edge, above ? styles.edgeTop : styles.edgeBottom]}>
+    <View style={[styles.edge, above ? styles.edgeTop : styles.edgeBottom, hiddenStyle]} pointerEvents={pointerEvents}>
       <View style={[styles.content, alignStyle, verticalStyle]}>
         {children}
         {/* Painted after (on top of) the box above, dipping into its edge - see CARET_DIP - so it
@@ -129,6 +172,16 @@ const styles = StyleSheet.create({
     // reliably rather than relying on being the later sibling.
     zIndex: 1
   },
+  // The caret beside the trigger: the same triangle turned a quarter, its fill on the side facing the
+  // trigger and transparent above and below.
+  caretSideways: {
+    borderBottomColor: 'transparent',
+    borderTopColor: 'transparent',
+    height: 0,
+    position: 'absolute',
+    width: 0,
+    zIndex: 1
+  },
   content: {
     position: 'absolute',
     zIndex: 50
@@ -142,6 +195,16 @@ const styles = StyleSheet.create({
   contentBelow: {
     marginTop: 8,
     top: 0
+  },
+  // Beside the trigger: the box grows left from the point on the wrapper's left edge.
+  contentBesideLeft: {
+    marginRight: 8,
+    right: 0
+  },
+  // Or right from the point on its right edge.
+  contentBesideRight: {
+    left: 0,
+    marginLeft: 8
   },
   // Stretched to the anchor's own (trigger) width, with alignItems centering the actual (usually
   // much wider) popover box inside via plain flexbox - not `left:'50%'` plus a percentage
@@ -173,5 +236,23 @@ const styles = StyleSheet.create({
   },
   edgeTop: {
     top: 0
+  },
+  hidden: {
+    opacity: 0
+  },
+  // The zero-size point a box beside its trigger hangs off, at the wrapper's top on one side. Its
+  // zIndex matches the box's, as the strip's above.
+  sideEdge: {
+    height: 0,
+    position: 'absolute',
+    top: 0,
+    width: 0,
+    zIndex: 50
+  },
+  sideEdgeLeft: {
+    left: 0
+  },
+  sideEdgeRight: {
+    right: 0
   }
 })

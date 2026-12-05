@@ -27,12 +27,25 @@ corner of the screen.
   and `InlineColorPicker` are built on it. With the box aligned left or right, the caret keeps its
   base clear of the box's rounded corner (`cornerRadius`, 12 by default, every fleet menu's), so a
   narrow trigger gets a clean outline instead of a jagged notch where the caret crosses the curve.
-- **`useAutoAlign`**: measures a trigger's actual on-screen position and picks whichever alignment
-  (left/right/center, above/below) keeps a popover from overflowing a screen edge - including a
-  `maxHeight` for the caller to cap content and scroll when neither direction has enough room. An
-  optional `bounds` View (a scroll view that clips the popover) stands in for the window's edges.
-  Its `triggerRef` holds a `ViewInstance` (a View's instance in React Native's legacy and strict
-  types alike).
+  `side` (`'left'` or `'right'`, 0.44.0+) opens the box beside its trigger instead of above or below
+  it, 8pt clear of it, its top `sideOffset` below the trigger's top (negative: above it), with its
+  caret on the near edge pointing sideways at the trigger's middle (`triggerHeight`, which defaults to
+  `triggerSize`, says where that is); `useAutoAlign` with `beside` hands back both. `hidden` lays the
+  box out but draws none of it and takes no touches, for a caller measuring its content before placing
+  it.
+- **`useAutoAlign`**: measures a trigger's actual on-screen position and picks where a popover opens
+  from it without crossing the safe area (the device's insets from react-native-safe-area-context's
+  provider, plus a 12pt margin; the window's edges outside a provider): below it if the whole popover
+  fits there, else above it if it fits there, else whichever has more room, with a `maxHeight` for the
+  caller to cap content and scroll. Horizontally (left/right/center) it centres on the trigger unless
+  that runs past one side. An optional `bounds` View (a scroll view that clips the popover) stands in
+  for the window's edges. `useAutoAlign(open, width, height, bounds, { beside: true })` (0.44.0+) also
+  lets a popover that fits neither above nor below open to the trigger's left or right, whichever has
+  more room, slid up or down to stay in the safe area and capped to its height if it's taller still:
+  the result's `side` and `sideOffset` are then set (`PopoverSide`, `PlacementOptions` are exported).
+  Only for a caller that draws that, by handing both to `PopoverBody`; without the option `side` is
+  never set. Its `triggerRef` holds a `ViewInstance` (a View's instance in React Native's legacy and
+  strict types alike).
 - **`SectionedDropdown`**: a popover holding any mix of single-select ("pick one", radio-style) and
   multi-select ("pick some", checkbox-style, optional all/clear footer) sections, divided by rules.
   The open menu is headed by its `title` (0.39.0+): small bold capitals in the rows' muted color and
@@ -45,7 +58,50 @@ corner of the screen.
   size). `ControlSchemePicker` takes `title` too ('Control scheme' unless given). A single-select
   section's `takenValue`, or `takenValues` for several other seats' (0.42.0+), keeps those options in the
   menu, disabled; `ControlSchemePicker` takes both. The menu is one width whatever its options say, so it never
-  scrolls sideways.
+  scrolls sideways. A long menu never runs into the safe area (0.44.0+): it opens below or above its
+  trigger where the whole of it fits, else beside the trigger (to the left or right, whichever has
+  room), else in the most room there is, scrolling its rows under a title that stays put. It's placed
+  by its real height: the first time a menu opens it's laid out unseen and measured, a frame or two
+  before it shows, and every later open uses that height at once. Inside a `@tastic/split-screen`
+  zone it stays in the player's own half and opens the right way for player 2's turned one, with no
+  `alignOverride` (it places itself with `useZoneClampedAlign`).
+- **`OptionGroup`** (0.44.0+): a game's settings drawn either way from one description. Put its
+  `SectionedDropdown`s inside one and set `compact`: `true` lays them as dials in a wrapping, centered
+  row (`gap`, 20 by default); `false` unfolds each dial into a full-width row, the form with room (a
+  loadout with one person), so the list shows what 2 Player's dials mean. One row per dial, never split
+  by section: it leads with the dial's own face (its gauge, lit at the pick, round the pick's icon, or
+  `icon` where the dial shows it), its name (the dropdown's `title` or `accessibilityLabel`) over a
+  caption, in the theme's font as the Settings sheet's rows, then the pick and a chevron. Tapping it
+  opens the dial's own menu, under the dial's own id, which closes on a pick as the dial's does
+  (`autoDismiss`). The pick is the first section's, with what each untitled section after it has
+  picked ("Classic + Rink"); the caption names each titled section after the first by its title and
+  pick ("Tip-off: Face-Off"), or with none is the pick's description. A dial of one on/off option (a
+  `multi` section of one, like a Rink toggle) is a toggle row instead, as the Settings sheet's Keep
+  Awake (both on `SettingIcon`): the option's icon (else the dropdown's) on a badge, tertiary while on
+  and the surface's variant while off, its label and description, the whole row flipping it, with no
+  menu; as a dial it keeps its one-row menu. A multi-select row sums up its picks. The list is full
+  width up to `LIST_MAX_WIDTH` (480), centered, so its parent has to let it stretch. A
+  `SectionedDropdown`'s own `compact` overrides the group's (`useOptionsCompact` reads it); outside a
+  group it's a dial, as ever.
+
+  ```tsx
+  <OptionGroup compact={compact} gap={14}>
+    <SectionedDropdown id='matchRules' host={host} icon='flag-checkered' accessibilityLabel='Match rules' autoDismiss={false} sections={[
+      { kind: 'single', id: 'scoreToWin', options: scores, value: score, onChange: setScore },
+      { kind: 'single', id: 'tipoff', title: 'Tip-off', options: tipoffs, value: tipoff, onChange: setTipoff }
+    ]} {...look} />
+  </OptionGroup>
+  ```
+
+- **`OptionActions`** (0.44.0+): a game's Randomize and Reset over its options. Two small icons beside
+  the dials (`dice-multiple`, `restore`) and labeled text buttons ("Randomize", "Reset") over the list,
+  from `compact` or the enclosing `OptionGroup`. A game draws it above its group, so it passes the
+  loadout's `compact`: `<OptionActions compact={compact} onRandomize={onRandomize} onReset={onReset} color={fg} />`.
+  2 Player's `SharedActionBand` keeps its own icons. Also in `./lobby`, with `OptionGroup`.
+- **`PopoverBoundsProvider`** (0.44.0+, also in `@tastic/hud/chrome`): hand it a ref to a View (the one
+  round a scroll view) and every popover placed inside it with no `bounds` of its own
+  (`useAutoAlign`, `useZoneClampedAlign`, so hud's menus and `@tastic/profile`'s pickers) keeps within
+  that view, since a scroll view cuts off what hangs past its edges. `usePopoverBounds()` reads it.
 - **`InlineColorPicker`**: swatch-grid color popover, columns auto-clamped to 4 or 5 (the default
   `swatches` list is exactly 20 colors, so that's the only range that fills every row completely),
   with an optional `takenValue`, or `takenValues` for several (0.42.0+), taken by other seats (shown disabled, or swappable where
@@ -165,7 +221,7 @@ corner of the screen.
   `ConfirmDialog` and the how-to-play guide, in the app's own theme colors and blurred when the
   player's Blur setting allows it. See Overlay cards below.
 - **`DialogHeader`** / **`useCompactDialog`** / **`DialogHeaderStyleProvider`** - the one header every
-  dialog opens with (an icon over a bold title in the theme's primary), the rule for its compact form,
+  dialog opens with (an icon beside a bold title in the theme's primary), the rule for a short space,
   and a quiet style a game can set for all of them at once. See Overlay cards below.
 
 ## Rotation
@@ -350,10 +406,8 @@ given, the shared rows get a GENERAL label under it (from 0.43.1, only when ther
 exactly as before. The shared rows that read their own state take explicit opt-outs instead:
 `hideSound`, `hideHaptics`, `hideAppearance` and `hideUpdateCheck` (all default `false`).
 
-The header is the compact one (the cog beside the title, at half size) where the space is short, as
-every dialog's is (`isCompactDialogHeight`). `compactHeader` (0.43.0+) settles it either way whatever
-the height: `true` for an app that wants the compact header always (How Big?), `false` for the full one
-always. Omit it for the height rule.
+The header is `DialogHeader`'s, the cog beside the title, on every screen (0.44.0+; it was the cog over a
+large title wherever there was room). The `compactHeader` prop (0.43.0) is gone: drop it.
 
 A game with player profiles passes `onShowProfiles` (0.36.0+), which adds a Profiles row ("Add or edit
 players") under How to Play, so the roster is one tap from every cog instead of only behind a seat
@@ -369,15 +423,14 @@ the row says, for a game whose row opens one profile rather than the roster: `@t
 own overlay (a result banner, a game-over card) should too, so every card in the fleet looks the same:
 
 ```tsx
-import { DialogHeader, OverlayBackdrop, OverlayCard, overlayActionStyles, SecondaryButton, useCompactDialog, useOverlayCardColors } from '@tastic/hud'
+import { DialogHeader, OverlayBackdrop, OverlayCard, overlayActionStyles, SecondaryButton, useOverlayCardColors } from '@tastic/hud'
 
 function GameOverCard({ onRestart, onQuit }: { onRestart: () => void; onQuit: () => void }) {
   const { fgMuted } = useOverlayCardColors()
-  const { compact, onLayout } = useCompactDialog()
   return (
-    <OverlayBackdrop onLayout={onLayout}>
+    <OverlayBackdrop>
       <OverlayCard accessibilityViewIsModal>
-        <DialogHeader icon='flag-checkered' title='Game Over' compact={compact} />
+        <DialogHeader icon='flag-checkered' title='Game Over' />
         <Text style={{ color: fgMuted }}>Score 42</Text>
         <View style={overlayActionStyles.actions}>
           <SecondaryButton onPress={onQuit}>Quit</SecondaryButton>
@@ -394,15 +447,16 @@ function GameOverCard({ onRestart, onQuit }: { onRestart: () => void; onQuit: ()
   Settings sheet's surface: auto-paper's `BlurView` with no elevation (the theme's plain surface, no
   wash of the primary), no border, and the `Dialog`'s corner radius. So every card and the Settings
   sheet look like one family, in each game's palette and light/dark mode.
-- **Every dialog opens with `DialogHeader`.** A 64pt icon over a large bold title, both in the theme's
+- **Every dialog opens with `DialogHeader`.** A 32pt icon beside a bold `headlineSmall` title, both in the theme's
   primary (pass `color` for another role, as `ConfirmDialog` does with danger when `destructive`).
   `iconColor` (0.32.0+, on `DialogHeader` and `ConfirmDialog`) colors the icon alone, when it
   shouldn't match the title (a white surrender flag under a red Forfeit title); it defaults to `color`.
   `ConfirmDialog`, the how-to-play guide (titled "How to Play") and `BaseSettingsDialog` all use it;
-  an app's own cards should too. With `compact` the icon shrinks to 32pt and sits beside a smaller
-  title. `useCompactDialog()` decides it: put its `onLayout` on the `OverlayBackdrop`, and it is
-  compact when the space the dialog lays out in is under `COMPACT_DIALOG_HEIGHT` (528pt) tall, so a
-  phone held sideways. One-button dialogs end in a single contained
+  an app's own cards should too. It's the same on every screen (0.44.0+; until then a 64pt icon over a
+  large title wherever there was room, and the `compact` prop that asked for this form is gone: drop it).
+  `useCompactDialog()` still says whether a dialog is in a short space, for a body that tightens there:
+  put its `onLayout` on the `OverlayBackdrop`, and it is compact when the space the dialog lays out in is
+  under `COMPACT_DIALOG_HEIGHT` (528pt) tall, so a phone held sideways (the guide's smaller art). One-button dialogs end in a single contained
   primary button (`overlayActionStyles.actionButtonSingle`), the Settings sheet's Done included.
 - **A game can make every header quiet** with `DialogHeaderStyleProvider`, set once at the app's root
   (above auto-paper's `Provider`, so it reaches the dialogs in its portal host). `tone='quiet'` draws a
@@ -452,8 +506,8 @@ function GameOverCard({ onRestart, onQuit }: { onRestart: () => void; onQuit: ()
 
 ## Zone-aware popovers (`useZoneClampedAlign`)
 
-`useAutoAlign` - and everything built on it, including `SectionedDropdown`, `InlineColorPicker`, and
-`LabeledDropdown` - only knows about the full device window edge. It has no concept of a
+`useAutoAlign` - and everything built on it, including `InlineColorPicker` and `LabeledDropdown` -
+only knows about the screen's edges (its safe area). It has no concept of a
 `@tastic/split-screen` zone boundary: the shared neutral band between two players' halves, or the
 line where one player's zone stops and the other's begins. A popover host that lives entirely
 inside one player's zone (rather than centered app-wide, the way `BaseSettingsDialog` is) can end up
@@ -464,29 +518,36 @@ correctly measured against isn't the boundary that actually matters there.
 LightCycles hit this for real - its `PlayerSetupPanel`-hosted color/CPU-difficulty pickers live
 inside a rotated split-screen zone - and originally built its own local fix for it rather than
 waiting for this package to grow zone-awareness. That fix is now `useZoneClampedAlign`, a
-first-class export of this package: it wraps `useAutoAlign`'s result and re-derives the vertical
-decision (and `maxHeight`) against the zone's real edge, via `@tastic/split-screen`'s
-`useZoneBounds()`, instead of the window edge - including correcting for a 180°-rotated zone
-inverting `PopoverBody`'s local 'above'/'below' labels relative to their real-world direction.
-In a zone with a whole rectangle of its own (`@tastic/split-screen` 0.7.0's `FourZoneLayout`, a player's
-quarter) it keeps the popover inside all four edges, so it decides `align` there as well.
+first-class export of this package: the same placement as `useAutoAlign`, with the zone's edges
+(via `@tastic/split-screen`'s `useZoneBounds()`) standing in for the screen's wherever they're
+closer. In a `DualZoneLayout` that's the shared row's edge on the side the zone sits; in a zone with a
+whole rectangle of its own (`@tastic/split-screen` 0.7.0's `FourZoneLayout`, a player's quarter) it's
+all four edges. The safe area still bounds the rest. For a zone turned 180° (player 2 face to face)
+it decides from that player's side, mirroring the trigger and the limits, since `PopoverBody`'s
+'below' is drawn above its trigger there and its 'right' to the trigger's left: so a popover opens
+toward player 2 when it can, and its labels are the ones `PopoverBody` needs as they are.
 `@tastic/split-screen` is a peer dependency of this package because of this hook specifically - it's
-only ever imported if you actually call `useZoneClampedAlign`.
+only ever imported if you actually call `useZoneClampedAlign` (or render `SectionedDropdown`, which
+places itself with it).
 
-Same signature and return shape as `useAutoAlign` (`open`, `contentWidth`, `contentHeight` in;
-`align`, `verticalAlign`, `maxHeight`, `measured`, `triggerRef` out - exported as `AlignResult`, see
+Same signature and return shape as `useAutoAlign`, `bounds` aside (`open`, `contentWidth`,
+`contentHeight`, and the same optional `{ beside }`, in; `align`, `verticalAlign`, `maxHeight`,
+`measured`, `triggerRef`, and `side`/`sideOffset` with `beside`, out - exported as `AlignResult`, see
 below) so it's a drop-in replacement anywhere `useAutoAlign` is called directly. Outside a
-`@tastic/split-screen` zone (`useZoneBounds()` returns `null`), it's a pure passthrough to
-`useAutoAlign`'s own decision - safe to reach for even in a component that might or might not end up
-inside one:
+`@tastic/split-screen` zone (`useZoneBounds()` returns `null`), it's `useAutoAlign`'s own decision -
+safe to reach for even in a component that might or might not end up inside one:
 
 ```tsx
 const auto = useZoneClampedAlign(open, POPOVER_WIDTH, contentHeight)
+// For a popover drawn beside its trigger too (PopoverBody's side and sideOffset):
+const placed = useZoneClampedAlign(open, POPOVER_WIDTH, contentHeight, { beside: true })
 ```
 
 `LabeledDropdown`, `SectionedDropdown`, and `InlineColorPicker` all accept the result of the above
 via an `alignOverride` prop (typed `AlignResult`, also exported), substituting it wholesale for
-their own internal, zone-blind `useAutoAlign` call:
+their own internal call (`useAutoAlign` in the first and last; `SectionedDropdown` already places
+itself with `useZoneClampedAlign` and `beside` since 0.44.0, so it needs one only to place itself
+some other way):
 
 ```tsx
 <SectionedDropdown id='p1-arena' host={host} sections={sections} accentColor={color} mutedColor={muted} dark={dark} alignOverride={useZoneClampedAlign(open, MENU_WIDTH, contentHeight)} />
@@ -842,7 +903,7 @@ their props types:
 - Chrome: `CornerActionButtons`, `ContentGutter`, `StaggeredWord`, `getStaggeredWordDuration`
 - Overlay cards: `OverlayCard`, `OverlayBackdrop`, `useOverlayCardColors`, `SecondaryButton`, `DialogHeader`, `DialogHeaderStyleProvider`, `useDialogHeaderStyle`, `useCompactDialog`, `isCompactDialogHeight`, `COMPACT_DIALOG_HEIGHT`
 - Popovers (0.23.0+): `PopoverBody`, `PressAwayOverlay`, `usePopoverHost` (and its `PopoverHost` type),
-  `useAutoAlign` (and its `AlignResult`, `PopoverAlign` and `PopoverVerticalAlign` types), `InlineColorPicker`, `getInlineColorPickerContentSize`
+  `useAutoAlign` (and its `AlignResult`, `PopoverAlign` and `PopoverVerticalAlign` types; `PopoverSide` and `PlacementOptions` 0.44.0+), `InlineColorPicker`, `getInlineColorPickerContentSize`
 - Style tokens: `overlayStyles`, `overlayActionStyles`, `MONO_FONT`
 
 The popovers are here for `@tastic/profile`: from 0.16 its `ProfilePicker`, `ProfilesScreen` and the rest

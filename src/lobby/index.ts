@@ -7,6 +7,8 @@
 // SectionedDropdown stays out (TriggerGaugeHost), which is why MenuOption has a module of its own.
 // src/__tests__/lobbyImports.test.ts walks the real import graph from here and enforces all of it.
 export { type MenuOption } from '../menuOption'
+export { OptionActions, type OptionActionsProps } from '../OptionActions'
+export { LIST_MAX_WIDTH, OptionGroup, type OptionGroupProps, useOptionsCompact } from '../OptionGroup'
 export { getColorPopoverId, getCpuDifficultyPopoverId, getProfilePopoverId, PlayerSetupPanel, type PlayerSetupPanelProps } from '../PlayerSetupPanel'
 export { ReadyButton } from '../ReadyButton'
 export { SharedActionBand } from '../SharedActionBand'

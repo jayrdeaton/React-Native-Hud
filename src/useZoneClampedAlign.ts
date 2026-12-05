@@ -1,144 +1,30 @@
 import { useZoneBounds } from '@tastic/split-screen'
-import { useEffect, useState } from 'react'
-import { useWindowDimensions } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { PopoverAlign, PopoverVerticalAlign, useAutoAlign } from './useAutoAlign'
+import { AlignResult, PlacementOptions, usePlacement } from './useAutoAlign'
 
-// Matches useAutoAlign's own EDGE_MARGIN convention - not exported from that file, so re-declared
-// here rather than reaching into its internals.
-const EDGE_MARGIN = 12
-
-interface OwnBounds {
-  align?: PopoverAlign
-  verticalAlign: PopoverVerticalAlign
-  maxHeight: number
-}
-
-// Wraps useAutoAlign with a zone-aware vertical decision for popovers that live inside a
-// @tastic/split-screen zone (see useZoneBounds' own doc) - a no-op outside one (e.g. a solo,
-// non-split-screen screen), where useAutoAlign's own decision is returned untouched.
+// useAutoAlign for a popover that may live inside a @tastic/split-screen zone (see useZoneBounds'
+// own doc): the same placement, kept inside the zone as well as the safe area. Outside a zone (a
+// solo, non-split-screen screen, the shared band between two players, or before the layout has
+// measured the shared row) useZoneBounds() is null and this is useAutoAlign exactly.
 //
-// useAutoAlign picks above-vs-below and its own maxHeight by comparing room against the *full
-// device window* - for a trigger inside a zone, that's wrong in a way a simple clamp on top can't
-// fix: capping its chosen direction after the fact still leaves it capable of *choosing* the
-// direction that points into the shared row (or the opposite player's own zone), which, once
-// correctly capped at that boundary, often has hardly any room at all - nearly useless rather than
-// merely mis-sized. The fix has to re-derive the whole vertical decision using the zone's real
-// boundary instead of the window edge, preferring whichever real-world direction is actually safe
-// (away from the shared row - that direction's room really is bounded by the screen edge, same as
-// useAutoAlign already assumes) and only reaching toward the shared row when the content doesn't
-// fit the safe side and the shared side genuinely has more room - the same "only flips when
-// genuinely better" bias useAutoAlign itself uses, just comparing against the zone's own boundary
-// instead of the opposite screen edge.
+// The window's edges aren't the boundary that matters for a trigger inside a zone: a popover that
+// only avoids the window can open into the shared row, or across it into the other player's half.
+// So the zone's edges stand in for the window's wherever they're closer: its whole rectangle where
+// the layout gives one (@tastic/split-screen's FourZoneLayout, a player's quarter), or the shared
+// row's edge on the side the zone sits (DualZoneLayout: `sharedEdgeY` and `zoneSide`). The other
+// edges stay the safe area's. The decision itself is useAutoAlign's (placePopover in
+// useAutoAlign.ts): below if it fits, above if it fits, then beside with `beside`, then the bigger
+// of above and below, scrolled.
 //
-// One more twist specific to p2's 180°-rotated zone: PopoverBody positions itself with plain
-// relative CSS (`top:'100%'`/`bottom:'100%'`) against its trigger, resolved in *local*
-// (pre-rotation) space and then rotated along with everything else in the zone - which inverts it,
-// local 'below' the trigger paints as real-world *above* it once the whole zone flips 180°, and
-// vice versa. This hook's result has to be flipped back to the *local* label PopoverBody expects
-// whenever the zone itself is rotated (zone.rotated), or it ends up choosing the real-world
-// direction it meant to avoid - which is exactly the bug an earlier version of this hook had for
-// p2 specifically (it worked correctly for p1, which isn't rotated, and that's what made the bug
-// easy to miss during testing).
-//
-// CORRECTION (2026-09-18): the paragraph above used to also claim "this hook's own direction math
-// is all real-world (from measureInWindow, which - unlike onLayout - already resolves
-// post-transform)" - that's the exact claim useAutoAlign.ts's own doc documents as having already
-// shipped one real, unnoticed bug once (measureInWindow reports the PRE-transform frame, not
-// post-transform; see that file's own comment). This hook's raw measureInWindow read below is
-// never corrected for p2's turned zone (awayRoom/towardRoom are computed straight from the
-// uncorrected y/height), and DualZoneLayout's own sharedEdgeY (see React-Native-Split-Screen's
-// DualZoneLayout.tsx, measureShared) reads measureInWindow the same way. Until @tastic/core 0.15
-// an outer FakeLandscapeView also turned the whole screen a quarter, which made correcting either
-// side alone risky; the OS turns the screen now, so only p2's zone (zone.rotated, 180) is turned.
-// Left alone rather than guessed at: no current caller in the fleet
-// renders a popover inside a live DualZoneLayout zone, so nothing miscalculates in practice, but
-// this needs real turned-zone test coverage (ideally on a device, not just a unit test stubbing
-// measureInWindow) before either hook's room-size/direction math there is trustworthy.
-//
-// The "away" direction's own room also has to stop at the physical safe area, not the raw window
-// edge - useAutoAlign's own windowHeight is the full device height, notch/status bar and home
-// indicator included, so left alone this hook's fix for the shared-row boundary would just trade
-// one overflow (into the other zone) for another (under the status bar, or behind the home
-// indicator). The toward-shared direction doesn't need this: sharedEdgeY already sits well inside
-// the safe content area on its own.
-export function useZoneClampedAlign(open: boolean, contentWidth: number, contentHeight: number): ReturnType<typeof useAutoAlign> {
-  const auto = useAutoAlign(open, contentWidth, contentHeight)
+// One more twist for a zone turned 180° (`zone.rotated`, player 2's face to face): PopoverBody
+// positions itself against its trigger in the zone's own frame, which the turn reverses - its
+// 'below' is drawn above the trigger, its 'right' to the trigger's left. measureInWindow reports
+// where the trigger is drawn (after the turn), so the placement mirrors the trigger and the limits
+// and decides from that player's side, which gives the labels PopoverBody needs as they are. (Up to
+// 0.43 this hook flipped a real-world decision instead, and its comments said measureInWindow
+// reported the frame before any turn; React Native's DOM measureInWindow asks for the transform,
+// `includeTransform: true`, and the web reads the drawn box.)
+export function useZoneClampedAlign(open: boolean, contentWidth: number, contentHeight: number, options?: PlacementOptions): AlignResult {
   const zone = useZoneBounds()
-  const { height: windowHeight } = useWindowDimensions()
-  const insets = useSafeAreaInsets()
-  const shouldMeasure = open && auto.measured && zone !== null
-
-  // null until this popover's own zone-aware measurement lands (see the effect below) - separate
-  // from auto.measured, which only covers useAutoAlign's own (zone-blind) measurement.
-  const [ownBounds, setOwnBounds] = useState<OwnBounds | null>(null)
-  // Resets synchronously during render, not in the effect below, the instant shouldMeasure flips
-  // either direction - same "adjust state during render" pattern useAutoAlign itself uses for its
-  // own measured reset (see that hook's own comment), so a stale ownBounds from a previous
-  // open/zone never survives into a render it doesn't apply to, not even for the one frame before
-  // an effect would otherwise catch up.
-  const [prevShouldMeasure, setPrevShouldMeasure] = useState(shouldMeasure)
-  if (shouldMeasure !== prevShouldMeasure) {
-    setPrevShouldMeasure(shouldMeasure)
-    setOwnBounds(null)
-  }
-
-  // Re-measures the same trigger node useAutoAlign itself measures, once *its* measurement has
-  // landed (auto.measured, folded into shouldMeasure) so the ref is guaranteed mounted and settled.
-  // A second measureInWindow call on the same node, not a shared one with useAutoAlign - that
-  // hook's own measurement is fully internal to it, with nothing exposed to piggyback on beyond the
-  // ref itself.
-  useEffect(() => {
-    if (!shouldMeasure) return
-    auto.triggerRef.current?.measureInWindow((x, y, width, height) => {
-      if (zone!.rect) {
-        const { left, top, right, bottom } = zone!.rect
-        const centerX = x + width / 2
-        const overflowsRight = centerX + contentWidth / 2 > right - EDGE_MARGIN
-        const overflowsLeft = centerX - contentWidth / 2 < left + EDGE_MARGIN
-        let align: PopoverAlign = 'center'
-        if (overflowsRight && !overflowsLeft) align = 'right'
-        else if (overflowsLeft && !overflowsRight) align = 'left'
-
-        const roomBelow = bottom - (y + height) - EDGE_MARGIN
-        const roomAbove = y - top - EDGE_MARGIN
-        const above = contentHeight > roomBelow && roomAbove > roomBelow
-        let verticalAlign: PopoverVerticalAlign = above ? 'above' : 'below'
-        if (zone!.rotated) {
-          if (align === 'left') align = 'right'
-          else if (align === 'right') align = 'left'
-          verticalAlign = verticalAlign === 'above' ? 'below' : 'above'
-        }
-        setOwnBounds({ align, maxHeight: Math.max(above ? roomAbove : roomBelow, 0), verticalAlign })
-        return
-      }
-
-      const belowShared = zone!.zoneSide === 'belowShared'
-      // Same shape as useAutoAlign's own roomBelow/roomAbove - this is the direction with nothing
-      // else between the popover and the real screen edge - but stopping at the safe area inset
-      // instead of the raw window edge (insets.top/insets.bottom are always real physical-device
-      // edges, unaffected by any rotation applied further down the tree, so this is correct as-is
-      // for p2's rotated zone too, not just p1's).
-      const awayRoom = belowShared ? windowHeight - insets.bottom - (y + height) - EDGE_MARGIN : y - insets.top - EDGE_MARGIN
-      // The other direction runs into the shared row instead of the screen edge.
-      const towardRoom = belowShared ? y - zone!.sharedEdgeY - EDGE_MARGIN : zone!.sharedEdgeY - (y + height) - EDGE_MARGIN
-      const useToward = contentHeight > awayRoom && towardRoom > awayRoom
-      // Real-world direction, before any rotation compensation.
-      let awaySide: PopoverVerticalAlign = belowShared ? 'below' : 'above'
-      let towardSide: PopoverVerticalAlign = belowShared ? 'above' : 'below'
-      // See this hook's own doc - PopoverBody's local-then-rotate positioning inverts 'above'/
-      // 'below' for a rotated zone, so the real-world label chosen above has to flip back to the
-      // local one that actually produces it once painted.
-      if (zone!.rotated) {
-        awaySide = awaySide === 'above' ? 'below' : 'above'
-        towardSide = towardSide === 'above' ? 'below' : 'above'
-      }
-      setOwnBounds({ maxHeight: Math.max(useToward ? towardRoom : awayRoom, 0), verticalAlign: useToward ? towardSide : awaySide })
-    })
-  }, [shouldMeasure, zone, auto.triggerRef, contentWidth, contentHeight, windowHeight, insets.top, insets.bottom])
-
-  if (!zone) return auto
-  if (!ownBounds) return { ...auto, measured: false }
-  return { ...auto, align: ownBounds.align ?? auto.align, maxHeight: ownBounds.maxHeight, measured: auto.measured, verticalAlign: ownBounds.verticalAlign }
+  return usePlacement(open, contentWidth, contentHeight, { beside: options?.beside, zone })
 }

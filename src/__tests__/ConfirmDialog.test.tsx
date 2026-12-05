@@ -1,7 +1,6 @@
 import { BlurView, useBlur } from '@rific/auto-paper'
 import { Button } from '@rific/feedback-press'
-import { act, render } from '@testing-library/react'
-import { type LayoutChangeEvent } from 'react-native'
+import { render } from '@testing-library/react'
 import { Icon, Text } from 'react-native-paper'
 
 import { mockBackHandlerAdd, mockBackHandlerRemove, mockViewRender } from '../__mocks__/react-native'
@@ -115,7 +114,7 @@ describe('ConfirmDialog', () => {
   it("opens with the fleet's dialog header: the icon and title in the accent, the danger role when destructive", () => {
     const { unmount } = render(<ConfirmDialog {...baseProps} destructive />)
 
-    expect(lastHeaderProps()).toEqual(expect.objectContaining({ icon: 'help-circle-outline', title: 'Start a new game?', color: '#00000b', compact: false }))
+    expect(lastHeaderProps()).toEqual(expect.objectContaining({ icon: 'help-circle-outline', title: 'Start a new game?', color: '#00000b' }))
     expect(lastHeaderProps().iconColor).toBeUndefined()
     unmount()
   })
@@ -182,14 +181,5 @@ describe('ConfirmDialog', () => {
       expect(onConfirm).not.toHaveBeenCalled()
       unmount()
     })
-  })
-
-  it('uses the compact header once its backdrop measures short (a phone held sideways)', () => {
-    const { unmount } = render(<ConfirmDialog {...baseProps} />)
-    const backdrop = mockViewRender.mock.calls.filter(([props]) => [props.style].flat(Infinity).includes(overlayStyles.overlay)).pop()![0]
-
-    act(() => (backdrop.onLayout as (e: LayoutChangeEvent) => void)({ nativeEvent: { layout: { x: 0, y: 0, width: 874, height: 402 } } } as LayoutChangeEvent))
-    expect(lastHeaderProps()).toEqual(expect.objectContaining({ compact: true }))
-    unmount()
   })
 })

@@ -19,9 +19,9 @@ const OVERLAY_GUTTER = 24
 const CARD_PADDING = 24
 const MAX_CARD_WIDTH = 360
 const ART_HEIGHT = 132
-// On a short screen (isCompactDialogHeight, the rule every dialog's header follows) the illustration
-// box shrinks. Before the dialog header, that fit the whole card (padding, art, title, two lines of
-// body, dots, buttons) on a 360pt-wide phone held sideways; the compact header adds 48pt, so a page
+// On a short screen (isCompactDialogHeight) the illustration box shrinks. Before the dialog header, that
+// fit the whole card (padding, art, title, two lines of body, dots, buttons) on a 360pt-wide phone held
+// sideways; the header (the compact one, everywhere since 0.44) adds 48pt, so a page
 // there now scrolls a little (see the pager below). The art can't shrink further: the apps' own art
 // is drawn at fixed sizes (Solitaire's is 72-98pt tall). The page's own gaps tighten instead (pageCompact).
 const ART_HEIGHT_COMPACT = 88
@@ -124,7 +124,7 @@ function HowToPlayCard({ steps, onFinish, onSkip, title = 'How to Play', icon = 
     <Portal>
       <OverlayBackdrop style={styles.overlay}>
         <OverlayCard accessibilityViewIsModal style={[styles.card, { width: cardWidth, maxHeight }]}>
-          <DialogHeader icon={icon} title={title} compact={compact} />
+          <DialogHeader icon={icon} title={title} />
           {/* The pager shrinks (flexShrink) when the card hits maxHeight, and each page is its own
             vertical ScrollView, so a page that still doesn't fit (a long translation, large text)
             scrolls instead of being clipped. In the normal case nothing scrolls. */}

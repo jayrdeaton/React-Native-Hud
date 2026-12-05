@@ -5,35 +5,17 @@ import { useUpdater } from '@rific/updater'
 import { useIsTouchPrimaryDevice } from '@tastic/core'
 import { ReactNode, useContext, useState } from 'react'
 import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native'
-import { Icon, Portal, Text } from 'react-native-paper'
+import { Portal, Text } from 'react-native-paper'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { ConfirmDialog } from './ConfirmDialog'
-import { DialogHeader, isCompactDialogHeight } from './DialogHeader'
+import { DialogHeader } from './DialogHeader'
 import { useLettering } from './Lettering'
 import { overlayActionStyles, overlayStyles } from './overlayCard'
 import { ScreenFrame } from './ScreenFrame'
+import { SettingIcon } from './SettingIcon'
 import { releasedLabel } from './UpdateDialog'
 import { useUpdateConfirmBridge } from './useUpdateConfirmBridge'
-
-interface SettingIconProps {
-  source: string
-  color: string
-  containerColor: string
-}
-
-// Small colored badge per row (icon tinted on its own MD3 container color) - echoes the
-// primary/secondary/tertiary triad that's already each consuming app's own identity, so the
-// settings list picks up that same palette instead of introducing new colors of its own. Every
-// on/off row (Edge Guard, Keep Awake, Sound, Music, Haptics, Blur) is tertiary while on, and an app
-// adding its own toggle rows should match; secondary is for the always-on action row (How to Play).
-function SettingIcon({ source, color, containerColor }: SettingIconProps) {
-  return (
-    <View style={[styles.iconBadge, { backgroundColor: containerColor }]}>
-      <Icon source={source} size={18} color={color} />
-    </View>
-  )
-}
 
 // What the Profiles row says (BaseSettingsDialogProps.profilesRow): a label over a caption, and its icon
 export interface ProfilesRowLook {
@@ -105,10 +87,6 @@ export interface BaseSettingsDialogProps {
   // label, so every gap between sections is still followed by a label. Omit it (or pass null) where
   // there is nothing to put first: the sheet is then exactly as before.
   leading?: ReactNode
-  // The compact header (the cog beside the title, at half size) whatever the height (How Big?, Jay
-  // 2026-12-03). Omit it and the header is compact only where the space is short (isCompactDialogHeight),
-  // as every game's is.
-  compactHeader?: boolean
 }
 
 // The settings shell every @tastic game shares - the optional edge-guard and keep-awake toggles,
@@ -118,13 +96,11 @@ export interface BaseSettingsDialogProps {
 // is the seam for whatever isn't shared: a game with its own board/difficulty settings (or a stats
 // backup flow, or anything else genuinely specific to it) renders those below Appearance, not by
 // forking this component.
-export function BaseSettingsDialog({ visible, onDismiss, version, deferBottomEdgeGestures, onDeferBottomEdgeGestures, hideSound = false, hideHaptics = false, showMusic = false, hideAppearance = false, hideUpdateCheck = false, onUpdateError, onShowHowToPlay, onShowProfiles, profilesRow = DEFAULT_PROFILES_ROW, children, leading, compactHeader: compactHeaderProp }: BaseSettingsDialogProps) {
+export function BaseSettingsDialog({ visible, onDismiss, version, deferBottomEdgeGestures, onDeferBottomEdgeGestures, hideSound = false, hideHaptics = false, showMusic = false, hideAppearance = false, hideUpdateCheck = false, onUpdateError, onShowHowToPlay, onShowProfiles, profilesRow = DEFAULT_PROFILES_ROW, children, leading }: BaseSettingsDialogProps) {
   const { colors } = useAutoPaperTheme()
   const { label: lettering } = useLettering()
-  // The sheet lays out in a frame the window's size (below): the same compact rule as every other
-  // dialog's header.
+  // The sheet lays out in a frame the window's size (below).
   const window = useWindowDimensions()
-  const compactHeader = compactHeaderProp ?? isCompactDialogHeight(window.height)
   // The overlay cards' width (ConfirmDialog, the guide, every app's result card): 24pt from the
   // frame's edges, never under a notch, capped at their 360 (overlayStyles.card). auto-paper's Dialog
   // would give the sheet a 32pt margin and a 400 cap, 16pt narrower than a card on a phone, which
@@ -220,7 +196,7 @@ export function BaseSettingsDialog({ visible, onDismiss, version, deferBottomEdg
                 result cards (Jay, 2026-10-15). The header scrolls away with the rows, so a long sheet
                 gives them the whole card once scrolled; Done stays pinned below. Tapping outside still
                 closes it too. */}
-              <DialogHeader icon='cog' title='Settings' compact={compactHeader} />
+              <DialogHeader icon='cog' title='Settings' />
               <View style={styles.content}>
                 {hasLeading && leading}
                 {/* Grouped tightly together (styles.toggleGroup's small internal gap, not the 24px gap
@@ -504,13 +480,6 @@ const styles = StyleSheet.create({
   footer: {
     paddingBottom: 24,
     paddingHorizontal: 24
-  },
-  iconBadge: {
-    alignItems: 'center',
-    borderRadius: 10,
-    height: 36,
-    justifyContent: 'center',
-    width: 36
   },
   // No hairline dividers above and below the scroll area (Paper's MD2-era borders): none of the
   // fleet's other dialogs draws one, so the sheet matches them (Jay, 2026-10-15). Half the card's 24pt

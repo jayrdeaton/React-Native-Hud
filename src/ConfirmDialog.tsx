@@ -8,7 +8,6 @@ import { DialogHeader } from './DialogHeader'
 import { overlayActionStyles } from './overlayCard'
 import { OverlayBackdrop, OverlayCard, useOverlayCardColors } from './OverlaySurface'
 import { SecondaryButton } from './SecondaryButton'
-import { useCompactDialog } from './useCompactDialog'
 
 export interface ConfirmDialogProps {
   visible: boolean
@@ -41,7 +40,6 @@ export interface ConfirmDialogProps {
 export function ConfirmDialog({ visible, title, message, confirmLabel, cancelLabel, onConfirm, onCancel, icon = 'help-circle-outline', iconColor, destructive = false }: ConfirmDialogProps) {
   const { colors } = useAutoPaperTheme()
   const { fg } = useOverlayCardColors()
-  const { compact, onLayout } = useCompactDialog()
 
   // Android's back means Cancel while the dialog is up. It's a Portal over a View, not a Modal, so
   // nothing else catches the press: it would fall through to whatever is underneath (the router, or a
@@ -73,9 +71,9 @@ export function ConfirmDialog({ visible, title, message, confirmLabel, cancelLab
 
   return (
     <Portal>
-      <OverlayBackdrop style={styles.overlay} onLayout={onLayout}>
+      <OverlayBackdrop style={styles.overlay}>
         <OverlayCard style={styles.card}>
-          <DialogHeader icon={icon} title={title} color={accent} iconColor={iconColor} compact={compact} />
+          <DialogHeader icon={icon} title={title} color={accent} iconColor={iconColor} />
           <Text variant='bodyLarge' style={[styles.body, { color: fg }]}>
             {message}
           </Text>

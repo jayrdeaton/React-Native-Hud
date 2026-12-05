@@ -5,11 +5,19 @@ import { ReactNode, useEffect } from 'react'
 import { ScrollView } from 'react-native'
 import { Text } from 'react-native-paper'
 
-import { mockMeasureInWindow } from '../__mocks__/react-native'
+import { mockMeasureInWindow, mockViewRender } from '../__mocks__/react-native'
 import { MONO_FONT } from '../fonts'
 import { LetteringProvider } from '../Lettering'
+import { PopoverBody } from '../PopoverBody'
 import { MenuSection, MultiSelectSection, SectionedDropdown, SingleSelectSection } from '../SectionedDropdown'
 import { PopoverHost, usePopoverHost } from '../usePopoverHost'
+
+// The real PopoverBody, its props recorded, so a test can read where the menu was placed and whether
+// it's drawn.
+jest.mock('../PopoverBody', () => {
+  const actual = jest.requireActual('../PopoverBody')
+  return { ...actual, PopoverBody: jest.fn(actual.PopoverBody) }
+})
 
 // ---- fixtures -------------------------------------------------------------
 
@@ -431,8 +439,10 @@ describe('SectionedDropdown', () => {
     await renderDropdown([makeSingle()], { align: 'left' })
 
     await open()
+    await layOut(140)
 
     expect(bodyText()).toContain('Alpha')
+    expect(popoverProps()).toEqual(expect.objectContaining({ align: 'left', hidden: false }))
   })
 
   it('renders successfully with a full alignOverride, ignoring its own useAutoAlign result entirely', async () => {
@@ -442,8 +452,11 @@ describe('SectionedDropdown', () => {
     await renderDropdown([makeSingle()], { alignOverride: { align: 'right', verticalAlign: 'above', maxHeight: 123, measured: true, triggerRef: { current: null } } })
 
     await open()
+    await layOut(140)
 
     expect(bodyText()).toContain('Alpha')
+    expect(popoverProps()).toEqual(expect.objectContaining({ align: 'right', verticalAlign: 'above', hidden: false }))
+    expect(StyleSheetFlatten(menuBox().style).maxHeight).toBe(123)
   })
 
   it('the align prop forces horizontal alignment even when alignOverride supplies its own - same precedence as LabeledDropdown', async () => {
@@ -455,16 +468,121 @@ describe('SectionedDropdown', () => {
   })
 })
 
+// The menu's box: the View with the menu's width (200) and corner radius, as most recently rendered.
+function menuBox(): { style?: unknown; onLayout?: (event: unknown) => void } {
+  const calls = (mockViewRender as jest.Mock).mock.calls
+  for (let i = calls.length - 1; i >= 0; i--) {
+    const style = StyleSheetFlatten(calls[i][0]?.style)
+    if (style.width === 200 && style.borderRadius === 12) return calls[i][0]
+  }
+  throw new Error('no menu box rendered')
+}
+
+// The box's onLayout, as the first open's unseen layout reports its whole height.
+async function layOut(height: number) {
+  const { onLayout } = menuBox()
+  act(() => onLayout!({ nativeEvent: { layout: { x: 0, y: 0, width: 200, height } } }))
+  await settle()
+}
+
+const popoverProps = () => (PopoverBody as unknown as jest.Mock).mock.calls.at(-1)[0]
+
 // On iOS a scroller with only a least and a most width settles at its least, and lays its rows out at whatever
 // the longest wants: the menu then scrolls sideways by the difference.
 describe('the menu', () => {
   it('has one definite width, whatever its rows say', async () => {
     await renderDropdown([makeSingle({ options: [{ value: 'a', label: 'Alpha', description: 'A long enough line to be wider than the menu it is in' }] })])
     await open()
-    const { style } = (ScrollView as unknown as jest.Mock).mock.calls.at(-1)[0]
-    expect(StyleSheetFlatten(style)).toMatchObject({ width: 200 })
-    expect(StyleSheetFlatten(style)).not.toHaveProperty('minWidth')
-    expect(StyleSheetFlatten(style)).not.toHaveProperty('maxWidth')
+    const style = StyleSheetFlatten(menuBox().style)
+    expect(style).toMatchObject({ width: 200 })
+    expect(style).not.toHaveProperty('minWidth')
+    expect(style).not.toHaveProperty('maxWidth')
+  })
+})
+
+// Jay, 2026-12-05, on an iPhone: Disc Hockey's Match rules menu (four scores, then a Shot clock
+// section of four described rows) opened up from the dial row into the status bar, its title
+// unreadable under the clock and its last row out of sight.
+describe('where a long menu opens', () => {
+  // The Match rules dial at the right end of the row, as on the iPhone (402 x 874 here).
+  const AT_ROW_END = (cb: (x: number, y: number, width: number, height: number) => void) => cb(346, 418, 44, 44)
+  const matchRules = (): MenuSection[] => [makeSingle({ id: 'score', options: ['3', '5', '7', '10'].map((n) => ({ value: n, label: `First to ${n}` })), value: '5' }), makeSingle({ id: 'clock', title: 'Shot clock', options: ['Off', '20 Seconds', '10 Seconds', '5 Seconds'].map((label) => ({ value: label, label, description: 'Take as long as you like' })), value: 'Off' })]
+
+  // mockReset, not just mockImplementation: an earlier test's unconsumed mockImplementationOnce would
+  // otherwise measure this one's trigger.
+  beforeEach(() => mockMeasureInWindow.mockReset().mockImplementation(AT_ROW_END))
+  afterEach(() => mockMeasureInWindow.mockImplementation((cb) => cb(0, 0, 0, 0)))
+
+  it('is laid out unseen and unclamped on its first open, then placed by the height it measured', async () => {
+    await renderDropdown(matchRules(), { accessibilityLabel: 'Match rules' })
+    await open('Match rules')
+
+    expect(popoverProps()).toEqual(expect.objectContaining({ visible: true, hidden: true }))
+    expect(StyleSheetFlatten(menuBox().style).maxHeight).toBeUndefined()
+
+    // 560 fits neither below (862 - 462 - 8 = 392) nor above (418 - 8 - 12 = 398): it opens on the
+    // left, the side with room, centred on the dial (440 - 280 = 160).
+    await layOut(560)
+
+    expect(popoverProps()).toEqual(expect.objectContaining({ visible: true, hidden: false, side: 'left', sideOffset: 160 - 418 }))
+    expect(StyleSheetFlatten(menuBox().style).maxHeight).toBe(862 - 160)
+    expect(menuBox().onLayout).toBeUndefined()
+  })
+
+  it('opens at once the next time, with the height it kept', async () => {
+    const hostBoxRef = await renderDropdown(matchRules(), { accessibilityLabel: 'Match rules' })
+    await open('Match rules')
+    await layOut(560)
+    act(() => hostBoxRef.current!.close())
+    await settle()
+
+    await open('Match rules')
+
+    expect(popoverProps()).toEqual(expect.objectContaining({ hidden: false, side: 'left' }))
+    expect(menuBox().onLayout).toBeUndefined()
+  })
+
+  it('measures again when its rows change', async () => {
+    const hostBoxRef: HostBox = { current: null }
+    const view = render(<Harness hostBoxRef={hostBoxRef} sections={matchRules()} accessibilityLabel='Match rules' />)
+    await settle()
+    await open('Match rules')
+    await layOut(560)
+    act(() => hostBoxRef.current!.close())
+
+    view.rerender(<Harness hostBoxRef={hostBoxRef} sections={[...matchRules(), makeMulti()]} accessibilityLabel='Match rules' />)
+    await settle()
+    await open('Match rules')
+
+    expect(popoverProps().hidden).toBe(true)
+    expect(menuBox().onLayout).toBeDefined()
+  })
+
+  it('opens below as ever when the whole menu fits there', async () => {
+    mockMeasureInWindow.mockImplementation((cb) => cb(100, 100, 44, 44))
+    await renderDropdown([makeSingle()])
+    await open()
+    await layOut(140)
+
+    expect(popoverProps()).toEqual(expect.objectContaining({ hidden: false, verticalAlign: 'below', side: undefined }))
+    expect(StyleSheetFlatten(menuBox().style).maxHeight).toBe(862 - 144 - 8)
+  })
+
+  it('keeps its title over the rows, outside the scroller, so a menu that scrolls still says what it picks', async () => {
+    await renderDropdown(matchRules(), { accessibilityLabel: 'Match rules' })
+    await open('Match rules')
+    await layOut(560)
+
+    // The titles are MenuTitle elements, told their text by a `title` prop.
+    const titlesIn = (node: unknown): string[] => {
+      if (Array.isArray(node)) return node.flatMap(titlesIn)
+      if (!node || typeof node !== 'object' || !('props' in node)) return []
+      const props = (node as { props: { title?: unknown; children?: unknown } }).props
+      return [...(typeof props.title === 'string' ? [props.title] : []), ...titlesIn(props.children)]
+    }
+    const scroller = (ScrollView as unknown as jest.Mock).mock.calls.at(-1)[0]
+    expect(titlesIn(scroller.children)).toEqual(['Shot clock'])
+    expect(titlesIn((menuBox() as { children?: unknown }).children)).toEqual(['Match rules', 'Shot clock'])
   })
 })
 

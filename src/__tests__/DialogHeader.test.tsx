@@ -14,12 +14,14 @@ function lastTitleProps() {
 }
 
 describe('DialogHeader', () => {
-  it('draws a 64pt icon over a large bold title, both in the theme primary by default', () => {
+  // Jay, 2026-12-05: the compact header on Settings ("I much prefer the compact settings header and want it
+  // to be the default"), then on every dialog. It was a 64pt icon over a headlineLarge title where there was room.
+  it('draws a 32pt icon beside a bold title, both in the theme primary by default, on every screen', () => {
     const { container, unmount } = render(<DialogHeader icon='cog' title='Settings' />)
 
     expect(container.textContent).toBe('Settings')
-    expect(lastIconProps()).toMatchObject({ source: 'cog', size: 64, color: '#000004' }) // colors.primary
-    expect(lastTitleProps()).toMatchObject({ variant: 'headlineLarge', accessibilityRole: 'header' })
+    expect(lastIconProps()).toMatchObject({ source: 'cog', size: 32, color: '#000004' }) // colors.primary
+    expect(lastTitleProps()).toMatchObject({ variant: 'headlineSmall', accessibilityRole: 'header' })
     expect([lastTitleProps().style].flat(Infinity)).toContainEqual({ color: '#000004' })
     unmount()
   })
@@ -37,14 +39,6 @@ describe('DialogHeader', () => {
 
     expect(lastIconProps().color).toBe('#ffffff')
     expect([lastTitleProps().style].flat(Infinity)).toContainEqual({ color: '#00000b' })
-    unmount()
-  })
-
-  it('compact: a half-size icon beside a smaller title, so a short sheet keeps its reading room', () => {
-    const { unmount } = render(<DialogHeader icon='cog' title='Settings' compact />)
-
-    expect(lastIconProps().size).toBe(32)
-    expect(lastTitleProps().variant).toBe('headlineSmall')
     unmount()
   })
 
@@ -66,10 +60,10 @@ describe('DialogHeader', () => {
     unmount()
   })
 
-  it('quiet: keeps an icon color of its own, and looks the same compact', () => {
+  it('quiet: keeps an icon color of its own', () => {
     const { unmount } = render(
       <DialogHeaderStyleProvider tone='quiet'>
-        <DialogHeader icon='flag' title='Forfeit?' color='#00000b' iconColor='#ffffff' compact />
+        <DialogHeader icon='flag' title='Forfeit?' color='#00000b' iconColor='#ffffff' />
       </DialogHeaderStyleProvider>
     )
 
@@ -87,7 +81,7 @@ describe('DialogHeader', () => {
       </DialogHeaderStyleProvider>
     )
 
-    expect(lastIconProps().size).toBe(64)
+    expect(lastIconProps().size).toBe(32)
     const style = Object.assign({}, ...[lastTitleProps().style].flat(Infinity).filter(Boolean))
     expect(style).toMatchObject({ fontFamily: 'AlphaSketch', color: '#ff0000' })
     unmount()

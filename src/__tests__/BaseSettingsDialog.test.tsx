@@ -211,28 +211,13 @@ describe('BaseSettingsDialog', () => {
   })
 
   // Jay, 2026-10-15: every dialog opens with the same header and closes with the same single button.
-  it("opens with the fleet's dialog header, compact on a phone held sideways", () => {
+  // Jay, 2026-12-05: "I much prefer the compact settings header and want it to be the default".
+  it("opens with the fleet's dialog header (compact everywhere: DialogHeader.test.tsx)", () => {
     const { container, unmount } = render(<BaseSettingsDialog {...baseProps} />)
 
     expect(container.textContent).toContain('Settings')
-    expect((DialogHeader as unknown as jest.Mock).mock.lastCall![0]).toMatchObject({ icon: 'cog', title: 'Settings', compact: false })
+    expect((DialogHeader as unknown as jest.Mock).mock.lastCall![0]).toEqual({ icon: 'cog', title: 'Settings' })
     unmount()
-
-    ;(useWindowDimensions as jest.Mock).mockReturnValue(LANDSCAPE)
-    const { unmount: unmountSideways } = render(<BaseSettingsDialog {...baseProps} />)
-    expect((DialogHeader as unknown as jest.Mock).mock.lastCall![0]).toMatchObject({ compact: true })
-    unmountSideways()
-  })
-
-  it('takes the compact header on any height when asked, and the full one when told not to', () => {
-    const { unmount } = render(<BaseSettingsDialog {...baseProps} compactHeader />)
-    expect((DialogHeader as unknown as jest.Mock).mock.lastCall![0]).toMatchObject({ compact: true })
-    unmount()
-
-    ;(useWindowDimensions as jest.Mock).mockReturnValue(LANDSCAPE)
-    const { unmount: unmountSideways } = render(<BaseSettingsDialog {...baseProps} compactHeader={false} />)
-    expect((DialogHeader as unknown as jest.Mock).mock.lastCall![0]).toMatchObject({ compact: false })
-    unmountSideways()
   })
 
   // auto-paper's Dialog alone sits 32pt in from the edges and caps at 400; every overlay card sits 24pt

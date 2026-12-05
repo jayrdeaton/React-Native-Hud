@@ -1,124 +1,132 @@
 import { useZoneBounds, type ZoneBounds } from '@tastic/split-screen'
 import { act, renderHook } from '@testing-library/react'
+import { createElement, type ReactNode } from 'react'
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context'
 
 import { type ViewInstance } from '../useAutoAlign'
 import { useZoneClampedAlign } from '../useZoneClampedAlign'
 
-// Same fixed mocked useWindowDimensions (402x874) and 12px EDGE_MARGIN this file's sibling
-// useAutoAlign.test.ts already documents and works its own geometry out against - every number
-// below is worked out against those same two constants, plus insets.{top,bottom} fixed at 0 by
-// src/__mocks__/react-native-safe-area-context.ts.
+// Same fixed mocked useWindowDimensions (402x874), 12px EDGE_MARGIN and 8px trigger gap this file's
+// sibling useAutoAlign.test.ts already documents and works its own geometry out against - every
+// number below is worked out against those same constants, with no insets unless a test hands some
+// in through SafeAreaInsetsContext.
 
 // Same stand-in useAutoAlign.test.ts uses for the trigger ref a real <View> would attach -
 // renderHook never mounts one, so triggerRef.current is otherwise always null. measureInWindow
-// fires its callback synchronously here, which is what lets both useAutoAlign's own measurement
-// and this hook's own follow-up zone-aware re-measurement settle within the same act().
+// fires its callback synchronously here, which is what lets the measurement settle within the
+// same act().
 const fakeTrigger = (x: number, y: number, width: number, height: number) =>
   ({
     measureInWindow: (cb: (x: number, y: number, width: number, height: number) => void) => cb(x, y, width, height)
   }) as unknown as ViewInstance
 
-describe('useZoneClampedAlign', () => {
-  it("passes useAutoAlign's own decision through unchanged when there is no zone (useZoneBounds returns null)", () => {
-    // useZoneBounds mocks to null by default (see src/__mocks__/tastic-split-screen.ts) - nothing to
-    // override here. Same trigger/content as useAutoAlign.test.ts's own "stays below" case: bottom
-    // edge = 120, roomBelow = 874 - 120 - 12 = 742 -> below is left alone, not re-derived.
-    const { result, rerender } = renderHook(({ open }) => useZoneClampedAlign(open, 100, 100), {
-      initialProps: { open: false }
-    })
+function openIn(zone: ZoneBounds | null, trigger: [number, number, number, number], content: [number, number], options: { beside?: boolean; insets?: { top: number; right: number; bottom: number; left: number } } = {}) {
+  ;(useZoneBounds as jest.Mock).mockReturnValue(zone)
+  const wrapper = options.insets ? ({ children }: { children: ReactNode }) => createElement(SafeAreaInsetsContext.Provider, { value: options.insets! }, children) : undefined
+  const { result, rerender } = renderHook(({ open }) => useZoneClampedAlign(open, content[0], content[1], { beside: options.beside }), { initialProps: { open: false }, wrapper })
+  result.current.triggerRef.current = fakeTrigger(...trigger)
+  act(() => rerender({ open: true }))
+  return result.current
+}
 
-    result.current.triggerRef.current = fakeTrigger(100, 100, 20, 20)
-    act(() => rerender({ open: true }))
+describe('useZoneClampedAlign', () => {
+  afterEach(() => (useZoneBounds as jest.Mock).mockReturnValue(null))
+
+  it("is useAutoAlign's placement when there is no zone (useZoneBounds returns null)", () => {
+    // useZoneBounds mocks to null by default (see src/__mocks__/tastic-split-screen.ts). Same trigger
+    // and content as useAutoAlign.test.ts's own "stays below" case: roomBelow = 862 - 120 - 8 = 734.
+    const placed = openIn(null, [100, 100, 20, 20], [100, 100])
 
     expect(useZoneBounds).toHaveBeenCalled()
-    expect(result.current.measured).toBe(true)
-    expect(result.current.align).toBe('center')
-    expect(result.current.verticalAlign).toBe('below')
-    expect(result.current.maxHeight).toBe(742)
+    expect(placed.measured).toBe(true)
+    expect(placed.align).toBe('center')
+    expect(placed.verticalAlign).toBe('below')
+    expect(placed.maxHeight).toBe(734)
   })
 
   it('stays on the away-from-shared-row side when the content fits there', () => {
-    // belowShared -> awaySide 'below' (bounded by the bottom safe area), towardSide 'above' (bounded
-    // by sharedEdgeY). Bottom edge = 120, awayRoom = 874 - 0 - 120 - 12 = 742. sharedEdgeY sits just
-    // above the trigger (90), so towardRoom = 100 - 90 - 12 = -2 either way. contentHeight(50) fits
-    // comfortably in awayRoom -> useToward is false regardless of towardRoom's own sign.
-    const zone: ZoneBounds = { sharedEdgeY: 90, zoneSide: 'belowShared', rotated: false }
-    ;(useZoneBounds as jest.Mock).mockReturnValue(zone)
+    // belowShared: the shared row's edge (90) bounds the room above, the screen the room below.
+    // Below: 862 - 120 - 8 = 734, which holds 50.
+    const placed = openIn({ sharedEdgeY: 90, zoneSide: 'belowShared', rotated: false }, [100, 100, 20, 20], [100, 50])
 
-    const { result, rerender } = renderHook(({ open }) => useZoneClampedAlign(open, 100, 50), {
-      initialProps: { open: false }
-    })
-
-    result.current.triggerRef.current = fakeTrigger(100, 100, 20, 20)
-    act(() => rerender({ open: true }))
-
-    expect(result.current.measured).toBe(true)
-    expect(result.current.verticalAlign).toBe('below')
-    expect(result.current.maxHeight).toBe(742)
+    expect(placed.measured).toBe(true)
+    expect(placed.verticalAlign).toBe('below')
+    expect(placed.maxHeight).toBe(734)
   })
 
-  it('flips toward the shared row when the away side does not fit and the shared side genuinely has more room', () => {
-    // belowShared, trigger near the bottom of the zone: y=800, height=20 -> bottom edge 820.
-    // awayRoom = 874 - 0 - 820 - 12 = 42. sharedEdgeY=100 sits well above the trigger, so
-    // towardRoom = 800 - 100 - 12 = 688. contentHeight(100) > awayRoom(42) and towardRoom(688) >
-    // awayRoom(42) -> flips to the toward side, 'above' for an unrotated belowShared zone.
-    //
-    // Note this genuinely differs from what plain useAutoAlign would have picked for this same
-    // trigger against the raw window edge (roomAbove = 800 - 12 = 788, per useAutoAlign.test.ts's
-    // own identical fixture) - maxHeight here is 688, bounded by the zone's own sharedEdgeY, not 788.
-    const zone: ZoneBounds = { sharedEdgeY: 100, zoneSide: 'belowShared', rotated: false }
-    ;(useZoneBounds as jest.Mock).mockReturnValue(zone)
+  it("opens toward the shared row when it doesn't fit away from it, stopping short of the row", () => {
+    // belowShared, trigger near the bottom of the zone: below has 862 - 820 - 8 = 34, above
+    // 800 - 8 - (100 + 12) = 680, short of the window's 780.
+    const placed = openIn({ sharedEdgeY: 100, zoneSide: 'belowShared', rotated: false }, [100, 800, 20, 20], [100, 100])
 
-    const { result, rerender } = renderHook(({ open }) => useZoneClampedAlign(open, 100, 100), {
-      initialProps: { open: false }
+    expect(placed.measured).toBe(true)
+    expect(placed.verticalAlign).toBe('above')
+    expect(placed.maxHeight).toBe(680)
+  })
+
+  // Player 2 face to face: the top half, turned 180° to face them across the table, its shared row
+  // below it. PopoverBody's 'below' is drawn toward player 2 (up the screen) and its 'right' to the
+  // trigger's left, so the placement is decided from their side.
+  describe("player 2's turned half", () => {
+    const p2Zone: ZoneBounds = { sharedEdgeY: 400, zoneSide: 'aboveShared', rotated: true }
+
+    it('opens toward player 2 (local below, up the screen) when it fits, kept short of the screen edge', () => {
+      // Trigger at y 300..344. Toward player 2 (up): 300 - 8 - 12 = 280; toward the row: 388 - 344 - 8 = 36.
+      const placed = openIn(p2Zone, [100, 300, 44, 44], [100, 200])
+      expect(placed.verticalAlign).toBe('below')
+      expect(placed.maxHeight).toBe(280)
     })
 
+    it("keeps clear of the inset at player 2's end of the table", () => {
+      // The status bar's 62 is at the top of the screen, player 2's end: 300 - 8 - 74 = 218, not 280.
+      const placed = openIn(p2Zone, [100, 300, 44, 44], [100, 210], { insets: { top: 62, right: 0, bottom: 34, left: 0 } })
+      expect(placed.verticalAlign).toBe('below')
+      expect(placed.maxHeight).toBe(218)
+    })
+
+    it('mirrors align: a trigger at the right end of the screen still grows toward the middle', () => {
+      // Drawn at x 346..390, the box can't centre on it. Seen from player 2 that end is their left, so
+      // it's 'left' in their frame: flush with the trigger's left edge as they see it (its right edge
+      // as drawn), growing to their right, which is drawn toward the middle of the screen.
+      const placed = openIn(p2Zone, [346, 300, 44, 44], [200, 100])
+      expect(placed.align).toBe('left')
+    })
+
+    it('opens beside, inside the half and the safe area, on the side that has room', () => {
+      // 250 fits neither up (218) nor down (36). On the screen the trigger at x 100..144 has 100 - 20 = 80
+      // to its left and 390 - 152 = 238 to its right; seen from player 2 that right is their left.
+      // Laid from their side, the box's bottom (as drawn) stops at the shared row's edge less 12 (388), so
+      // its top (as drawn) is 138, inside the status bar's 74. In their frame: its top is 874 - 388 = 486,
+      // the trigger's 874 - 344 = 530, so it sits 44 above the trigger's top.
+      const placed = openIn(p2Zone, [100, 300, 44, 44], [200, 250], { beside: true, insets: { top: 62, right: 0, bottom: 34, left: 0 } })
+      expect(placed.side).toBe('left')
+      expect(placed.sideOffset).toBe(-44)
+      expect(placed.maxHeight).toBe(800 - 486)
+    })
+  })
+
+  it('keeps a party popover inside its quarter and mirrors both axes for a turned far-side seat', () => {
+    // Quarter 0..400 x 0..400, the trigger in its lower right corner as drawn. Seen from the far seat
+    // that's their upper left: aligned to the trigger's left edge as they see it, and opening toward
+    // them (local below) as far as the screen's edge, which in their frame is 862 against the
+    // trigger's bottom at 874 - 300 = 574: 862 - 574 - 8 = 280.
+    const placed = openIn({ rect: { left: 0, top: 0, right: 400, bottom: 400 }, sharedEdgeY: 200, zoneSide: 'aboveShared', rotated: true }, [350, 300, 44, 44], [120, 100])
+
+    expect(placed.align).toBe('left')
+    expect(placed.verticalAlign).toBe('below')
+    expect(placed.maxHeight).toBe(280)
+    expect(placed.measured).toBe(true)
+  })
+
+  it('re-places when the zone arrives after the menu opened', () => {
+    ;(useZoneBounds as jest.Mock).mockReturnValue(null)
+    const { result, rerender } = renderHook(({ open }) => useZoneClampedAlign(open, 100, 100), { initialProps: { open: false } })
     result.current.triggerRef.current = fakeTrigger(100, 800, 20, 20)
     act(() => rerender({ open: true }))
+    expect(result.current.maxHeight).toBe(780)
 
-    expect(result.current.measured).toBe(true)
-    expect(result.current.verticalAlign).toBe('above')
-    expect(result.current.maxHeight).toBe(688)
-  })
-
-  it('flips the real-world direction back to its local label inside a rotated (p2-style) zone - the single easiest regression to miss', () => {
-    // Identical geometry to the "flips toward the shared row" case above - only `rotated` changes,
-    // to isolate the inversion on its own (zoneSide and rotated are independent fields on
-    // ZoneBounds; a real DualZoneLayout usually pairs rotated with 'aboveShared' for p2, but this
-    // hook never assumes that pairing, so this test doesn't either). useToward still resolves true
-    // for the same reason as above (towardRoom 688 > awayRoom 42), which would pick the real-world
-    // 'above' - but PopoverBody's local-then-rotate positioning means a rotated zone has to paint
-    // that as local 'below' instead, or the popover ends up pointing at the real-world direction
-    // this hook was trying to avoid. maxHeight is untouched by the flip - only the label inverts.
-    const zone: ZoneBounds = { sharedEdgeY: 100, zoneSide: 'belowShared', rotated: true }
-    ;(useZoneBounds as jest.Mock).mockReturnValue(zone)
-
-    const { result, rerender } = renderHook(({ open }) => useZoneClampedAlign(open, 100, 100), {
-      initialProps: { open: false }
-    })
-
-    result.current.triggerRef.current = fakeTrigger(100, 800, 20, 20)
+    ;(useZoneBounds as jest.Mock).mockReturnValue({ sharedEdgeY: 100, zoneSide: 'belowShared', rotated: false })
     act(() => rerender({ open: true }))
-
-    expect(result.current.measured).toBe(true)
-    expect(result.current.verticalAlign).toBe('below')
-    expect(result.current.maxHeight).toBe(688)
-  })
-
-  it('keeps a party popover inside its quarter and flips both axes for a rotated far-side seat', () => {
-    const zone: ZoneBounds = { rect: { left: 0, top: 0, right: 400, bottom: 400 }, sharedEdgeY: 200, zoneSide: 'aboveShared', rotated: true }
-    ;(useZoneBounds as jest.Mock).mockReturnValue(zone)
-
-    const { result, rerender } = renderHook(({ open }) => useZoneClampedAlign(open, 120, 100), {
-      initialProps: { open: false }
-    })
-
-    result.current.triggerRef.current = fakeTrigger(350, 300, 44, 44)
-    act(() => rerender({ open: true }))
-
-    expect(result.current.align).toBe('left')
-    expect(result.current.verticalAlign).toBe('below')
-    expect(result.current.maxHeight).toBe(288)
-    expect(result.current.measured).toBe(true)
+    expect(result.current.maxHeight).toBe(680)
   })
 })

@@ -7,10 +7,11 @@ import { Icon, Text } from 'react-native-paper'
 
 import { mockViewRender } from '../__mocks__/react-native'
 import { getColorPopoverId, getCpuDifficultyPopoverId, getProfilePopoverId, PlayerSetupPanel, PlayerSetupPanelProps } from '../PlayerSetupPanel'
-import { useAutoAlign } from '../useAutoAlign'
+import { useAutoAlign, usePlacement } from '../useAutoAlign'
 import { PopoverHost, usePopoverHost } from '../usePopoverHost'
 
-// Only this file's own "placement" describe block below asserts against useAutoAlign's call args -
+// Only this file's own "placement" describe block below asserts against the placement hooks' call args
+// (usePlacement's, which useZoneClampedAlign calls, and useAutoAlign's, the fallback swatch's) -
 // every other test here never depends on its real alignment output, so replacing it with a
 // jest.fn() (real implementation preserved for anything not overridden per-test) doesn't change any
 // existing test's behavior. Mocking this module (rather than InlineColorPicker itself, which renders
@@ -18,7 +19,8 @@ import { PopoverHost, usePopoverHost } from '../usePopoverHost'
 // button's dropdown and forwards colorAlignOverride to the fallback swatch.
 jest.mock('../useAutoAlign', () => ({
   ...jest.requireActual('../useAutoAlign'),
-  useAutoAlign: jest.fn(jest.requireActual('../useAutoAlign').useAutoAlign)
+  useAutoAlign: jest.fn(jest.requireActual('../useAutoAlign').useAutoAlign),
+  usePlacement: jest.fn(jest.requireActual('../useAutoAlign').usePlacement)
 }))
 
 type Difficulty = 'easy' | 'hard'
@@ -364,21 +366,21 @@ describe('PlayerSetupPanel', () => {
       const { hostBoxRef } = renderPanel({ profiles: [ADA], onProfileSelect: jest.fn(), onManageProfiles: jest.fn(), colorCaption: 'Snake only', selectedProfileId: 'a' })
 
       expect(getProfilePickerContentSize).toHaveBeenLastCalledWith(1, true, profilePickerProps().colorSection)
-      expect(useAutoAlign).toHaveBeenLastCalledWith(false, 220, 301)
+      expect(usePlacement).toHaveBeenLastCalledWith(false, 220, 301, expect.objectContaining({ zone: null }))
       expect(profilePickerProps().alignOverride).toEqual(expect.objectContaining({ measured: expect.any(Boolean), triggerRef: expect.anything() }))
 
       act(() => hostBoxRef.current!.toggle(getProfilePopoverId('p1')))
-      expect(useAutoAlign).toHaveBeenLastCalledWith(true, 220, 301)
+      expect(usePlacement).toHaveBeenLastCalledWith(true, 220, 301, expect.objectContaining({ zone: null }))
     })
 
     it("places the CPU seat button's dropdown from its own size", () => {
       const { hostBoxRef } = renderPanel(cpuSeat)
 
       expect(getOptionPickerContentSize).toHaveBeenLastCalledWith(DIFFICULTY_OPTIONS.length, optionPickerProps().colorSection)
-      expect(useAutoAlign).toHaveBeenLastCalledWith(false, 220, 202)
+      expect(usePlacement).toHaveBeenLastCalledWith(false, 220, 202, expect.objectContaining({ zone: null }))
 
       act(() => hostBoxRef.current!.toggle(getCpuDifficultyPopoverId('p1')))
-      expect(useAutoAlign).toHaveBeenLastCalledWith(true, 220, 202)
+      expect(usePlacement).toHaveBeenLastCalledWith(true, 220, 202, expect.objectContaining({ zone: null }))
       expect(optionPickerProps().alignOverride).toBeDefined()
     })
 
@@ -464,6 +466,7 @@ describe('PlayerSetupPanel', () => {
       expect(useSeatPickerAlign).toHaveBeenLastCalledWith(false, 220, 301)
       expect(profilePickerProps().alignOverride).toEqual(expect.objectContaining({ verticalAlign: 'below', maxHeight: 521 }))
       expect(useAutoAlign).not.toHaveBeenCalled()
+      expect(usePlacement).not.toHaveBeenCalled()
 
       act(() => hostBoxRef.current!.toggle(getProfilePopoverId('p1')))
       expect(useSeatPickerAlign).toHaveBeenLastCalledWith(true, 220, 301)

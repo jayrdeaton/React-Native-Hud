@@ -1,5 +1,4 @@
 import { render, screen } from '@testing-library/react'
-import React from 'react'
 
 import { mockViewRender } from '../__mocks__/react-native'
 import { PopoverBody } from '../PopoverBody'
@@ -219,5 +218,102 @@ describe('PopoverBody', () => {
     expect(edgeStyle()).toMatchObject({ position: 'absolute', height: 0, left: 0, right: 0, top: 0 })
     expect(edgeStyle().bottom).toBeUndefined()
     expect(Object.assign({}, ...contentStyle()!)).toMatchObject({ position: 'absolute', bottom: 0, marginBottom: 8 })
+  })
+
+  // Jay, 2026-12-05: a menu too tall for above or below opens to the side of its trigger instead.
+  describe('beside the trigger', () => {
+    const merged = (entries: Record<string, unknown>[] | undefined) => Object.assign({}, ...(entries ?? []))
+
+    it("hangs the box right of the trigger off a point on the wrapper's right edge, its top sideOffset below the trigger's", () => {
+      render(
+        <PopoverBody visible side='right' sideOffset={-120} caretColor='#abcdef' triggerSize={44}>
+          PANEL_CONTENT
+        </PopoverBody>
+      )
+
+      expect(edgeStyle()).toMatchObject({ position: 'absolute', height: 0, width: 0, top: 0, right: 0 })
+      expect(edgeStyle().left).toBeUndefined()
+      expect(merged(contentStyle())).toMatchObject({ position: 'absolute', left: 0, marginLeft: 8, top: -120 })
+      const values = viewStyles().flatMap((entries) => entries.flatMap((e) => Object.values(e)))
+      expect(values.filter((v) => typeof v === 'string' && v.endsWith('%'))).toEqual([])
+    })
+
+    it('mirrors it for the left', () => {
+      render(
+        <PopoverBody visible side='left' sideOffset={10} triggerSize={44}>
+          PANEL_CONTENT
+        </PopoverBody>
+      )
+
+      expect(edgeStyle()).toMatchObject({ height: 0, width: 0, top: 0, left: 0 })
+      expect(merged(contentStyle())).toMatchObject({ right: 0, marginRight: 8, top: 10 })
+    })
+
+    it("points the caret sideways at the trigger's middle, on the box's near edge", () => {
+      // The trigger's middle is 22 + 120 = 142 below the box's top: the ring (half footprint 8) at
+      // 134, 7 past the box's left edge; the fill (7) at 135, 4 past it.
+      render(
+        <PopoverBody visible side='right' sideOffset={-120} caretColor='#111111' caretBorderColor='#222222' triggerSize={44}>
+          PANEL_CONTENT
+        </PopoverBody>
+      )
+
+      const carets = caretStyles().map(merged)
+      expect(carets).toEqual(expect.arrayContaining([expect.objectContaining({ borderRightColor: '#222222', borderRightWidth: 8, borderTopWidth: 8, borderBottomWidth: 8, borderTopColor: 'transparent', top: 134, left: -7 }), expect.objectContaining({ borderRightColor: '#111111', borderRightWidth: 7, top: 135, left: -4 })]))
+      expect(carets.some((c) => 'borderBottomColor' in c && c.borderBottomColor !== 'transparent')).toBe(false)
+    })
+
+    it('fills the caret on its right edge when the box is on the left, and follows triggerHeight', () => {
+      // A 60-tall trigger level with the box: its middle 30 down.
+      render(
+        <PopoverBody visible side='left' sideOffset={0} caretColor='#abcdef' triggerSize={44} triggerHeight={60}>
+          PANEL_CONTENT
+        </PopoverBody>
+      )
+
+      expect(caretStyles().map(merged)).toEqual(expect.arrayContaining([expect.objectContaining({ borderLeftColor: '#abcdef', borderLeftWidth: 8, top: 22, right: -7 })]))
+    })
+
+    it("keeps the caret past the box's rounded top corner", () => {
+      // The middle is 22 down, but the ring's base has to clear 12 + 8: centred at 20 at the least.
+      render(
+        <PopoverBody visible side='right' sideOffset={10} caretColor='#abcdef' triggerSize={44}>
+          PANEL_CONTENT
+        </PopoverBody>
+      )
+
+      expect(caretStyles().map(merged)).toEqual(expect.arrayContaining([expect.objectContaining({ borderRightWidth: 8, top: 12 })]))
+    })
+  })
+
+  // SectionedDropdown lays a menu out unseen on its first open, to measure it before placing it.
+  describe('hidden', () => {
+    it('lays the box and its children out but draws none of it and takes no touches', () => {
+      render(
+        <PopoverBody visible hidden caretColor='#abcdef' triggerSize={40}>
+          PANEL_CONTENT
+        </PopoverBody>
+      )
+
+      expect(screen.getByText('PANEL_CONTENT')).toBeTruthy()
+      const edge = (mockViewRender as jest.Mock).mock.calls.find((call) => flatten((call[0] as { style?: unknown }).style).some((e) => e.height === 0))![0]
+      expect(Object.assign({}, ...flatten(edge.style))).toMatchObject({ opacity: 0 })
+      expect(edge.pointerEvents).toBe('none')
+    })
+
+    it('hides a box beside its trigger the same way', () => {
+      render(
+        <PopoverBody visible hidden side='left'>
+          PANEL_CONTENT
+        </PopoverBody>
+      )
+
+      expect(edgeStyle()).toMatchObject({ opacity: 0 })
+    })
+
+    it('draws as ever when not hidden', () => {
+      render(<PopoverBody visible>PANEL_CONTENT</PopoverBody>)
+      expect(edgeStyle().opacity).toBeUndefined()
+    })
   })
 })

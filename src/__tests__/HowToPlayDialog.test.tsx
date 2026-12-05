@@ -311,19 +311,10 @@ describe('HowToPlayDialog', () => {
   })
 
   // Jay, 2026-10-15: it opens unprompted on a first launch, so it says what it is first.
-  it("says what it is with the fleet's dialog header, compact on a phone held sideways", () => {
+  it("says what it is with the fleet's dialog header (compact everywhere: DialogHeader.test.tsx)", () => {
     const { unmount } = render(<HowToPlayDialog {...baseProps} />)
-    expect(lastHeaderProps()).toEqual(expect.objectContaining({ icon: 'help-circle-outline', title: 'How to Play', compact: false }))
+    expect(lastHeaderProps()).toEqual({ icon: 'help-circle-outline', title: 'How to Play' })
     unmount()
-
-    ;(useWindowDimensions as jest.Mock).mockReturnValue({ width: 874, height: 402, scale: 3, fontScale: 1 })
-    try {
-      const { unmount: unmountSideways } = render(<HowToPlayDialog {...baseProps} />)
-      expect(lastHeaderProps()).toEqual(expect.objectContaining({ compact: true }))
-      unmountSideways()
-    } finally {
-      ;(useWindowDimensions as jest.Mock).mockReturnValue({ width: 402, height: 874, scale: 3, fontScale: 1 })
-    }
   })
 
   // A pack's title lettering (the shell mounts LetteringProvider from PackDefinition.titleStyle): each card's
