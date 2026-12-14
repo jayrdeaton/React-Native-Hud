@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { type LayoutChangeEvent, type StyleProp, StyleSheet, TextStyle, View } from 'react-native'
 import { Icon, Text } from 'react-native-paper'
 
+import { DIAL_ICON_SIZE, DIAL_LABEL_GAP, DIAL_SIZE } from './dialMetrics'
 import { MONO_FONT } from './fonts'
 import { useLettering } from './Lettering'
 import type { MenuOption } from './menuOption'
@@ -17,8 +18,8 @@ import { useZoneClampedAlign } from './useZoneClampedAlign'
 
 const MENU_BORDER_WIDTH = 1
 // Matches triggerBox's own height/width below - passed to PopoverBody so its caret can point at
-// this trigger's actual center, not the (usually wider) menu's midpoint.
-const TRIGGER_SIZE = 44
+// this trigger's actual center, not the (usually wider) menu's midpoint. dialMetrics' DIAL_SIZE, exported.
+const TRIGGER_SIZE = DIAL_SIZE
 // The menu's width, and what useAutoAlign is told it is. One definite width, never a least and a most: with
 // those the frame settled at its least (200) while a long description laid its rows out 213.5 wide, so the
 // menu scrolled sideways (Jay, 2026-11-30: never), its rows' right ends past the frame's.
@@ -261,6 +262,8 @@ function MenuPopover({ open, menu, align: forcedAlign, title, sections, look, tr
   const { measuring, onMeasure, placement } = menu
   const { maxHeight, measured, verticalAlign, side, sideOffset } = placement
   const align = forcedAlign ?? placement.align
+  // Slid only where the placement chose the alignment it's slid from.
+  const shift = forcedAlign ? undefined : placement.shift
   // Unclamped while it's measured, so its onLayout is its whole height.
   const menuStyle = { backgroundColor: look.menuBg, borderColor: look.menuBorderColor, maxHeight: measuring ? undefined : maxHeight }
   const dividerStyle = { backgroundColor: look.menuBorderColor }
@@ -270,7 +273,7 @@ function MenuPopover({ open, menu, align: forcedAlign, title, sections, look, tr
     // whatever placement the *previous* open (or the initial center/below guess) left behind, then
     // visibly jump once this open's own measurement lands - most noticeable near a screen edge, where
     // the guess is furthest from correct.
-    <PopoverBody visible={open} hidden={measuring || !measured} align={align} verticalAlign={verticalAlign} side={side} sideOffset={sideOffset} caretColor={look.menuBg} caretBorderColor={look.menuBorderColor} caretBorderWidth={MENU_BORDER_WIDTH} triggerSize={triggerSize} triggerHeight={triggerHeight}>
+    <PopoverBody visible={open} hidden={measuring || !measured} align={align} verticalAlign={verticalAlign} side={side} sideOffset={sideOffset} shift={shift} caretColor={look.menuBg} caretBorderColor={look.menuBorderColor} caretBorderWidth={MENU_BORDER_WIDTH} triggerSize={triggerSize} triggerHeight={triggerHeight}>
       {/* maxHeight is the room the placement found where the menu opens, inside the safe area. A
       menu that fits somewhere never reaches it; one taller than any room keeps its title and
       scrolls its rows (a short landscape screen, or a menu taller than the whole safe area). */}
@@ -366,7 +369,7 @@ function triggerFace(sections: MenuSection[], icon: string, staticIcon: boolean,
 
   return {
     icon: staticIcon ? icon : (selectedOption?.icon ?? icon),
-    iconSize: staticIcon ? 22 : (selectedOption?.iconSize ?? 22),
+    iconSize: staticIcon ? DIAL_ICON_SIZE : (selectedOption?.iconSize ?? DIAL_ICON_SIZE),
     // A single-select trigger always has exactly one active value, so there's no "off" state for its
     // icon to distinguish - plain fg, unconditionally. A multi-select one (powerups, say) genuinely
     // can be fully off (nothing enabled), which is different information than *which* ones are on
@@ -717,11 +720,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     width: ROW_ANCHOR_WIDTH
   },
-  // The Settings sheet's toggle row: 12pt in from the row's rounded edge, 10pt above and below.
+  // The Settings sheet's toggle row: 12pt in from the row's rounded edge, 10pt above and below, the dial (or icon)
+  // DIAL_LABEL_GAP from the label.
   rowContent: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: 12,
+    gap: DIAL_LABEL_GAP,
     minHeight: ROW_MIN_HEIGHT,
     paddingLeft: 12,
     paddingVertical: 10

@@ -345,6 +345,42 @@ describe('useAutoAlign', () => {
       expect(placePopover({ x: 346, y: 418, width: 44, height: 44 }, { width: 200, height: 560 }, limits, false)).toEqual({ align: 'right', maxHeight: 358, verticalAlign: 'below' })
     })
 
+    // Kept inside its room sideways, where a zone gives one: a menu in its own quarter or half (Jay, 2026-12-12: two players' menus
+    // must never meet).
+    it('slides a box that runs past one side back inside, by as little as it takes', () => {
+      // A half 12..220, the trigger 30..170: centered runs past the left, so 'left', 30..230, 10 past the right
+      const half = { left: 12, top: 74, right: 220, bottom: 828 }
+      expect(placePopover({ x: 30, y: 100, width: 140, height: 44 }, { width: 200, height: 100 }, half, false)).toEqual({ align: 'left', maxHeight: 676, shift: -10, verticalAlign: 'below' })
+      // One that fits as aligned stays put
+      expect(placePopover({ x: 30, y: 100, width: 140, height: 44 }, { width: 180, height: 100 }, half, false).shift).toBeUndefined()
+    })
+
+    it('centres a box wider than its room on the room, not on its trigger', () => {
+      // A quarter's room 12..229.5, the trigger 31..171, a 220 menu: (12 + 229.5 - 220) / 2 = 10.75, from 31: -20
+      const quarter = { left: 12, top: 74, right: 229.5, bottom: 828 }
+      expect(placePopover({ x: 31, y: 100, width: 140, height: 44 }, { width: 220, height: 100 }, quarter, false).shift).toBe(-20)
+    })
+
+    it("keeps a box much wider than its room inside the screen's own sides", () => {
+      // Two side by side halves in a 422 window, the line at 211: the left half's room 12..199 is 187 for a 220 menu.
+      // Centred on the room it would start at -4.5, past the screen; it stops at the screen's side, 0, instead.
+      const leftRoom = { left: 12, top: 74, right: 199, bottom: 828 }
+      expect(placePopover({ x: 16, y: 100, width: 140, height: 44 }, { width: 220, height: 100 }, leftRoom, false, { left: 0, right: 422 }).shift).toBe(-16)
+      // Without the screen's sides (a caller giving none) the room's own are used, and it's centred: -4.5 from 16, rounded
+      expect(placePopover({ x: 16, y: 100, width: 140, height: 44 }, { width: 220, height: 100 }, leftRoom, false).shift).toBe(-20)
+    })
+
+    it('never slides a box so far its caret leaves the straight edge', () => {
+      // The trigger 180..220 (its middle 200) at a room's right edge, 200: 'right', 120..220, would slide to 100..200, its
+      // caret on the corner. It goes no further than keeps the caret as far in as it was, 20, so it stays put.
+      const room = { left: 12, top: 74, right: 200, bottom: 828 }
+      expect(placePopover({ x: 180, y: 100, width: 40, height: 44 }, { width: 100, height: 100 }, room, false).shift).toBeUndefined()
+      // The trigger 150..200 (its middle 175) and a room to 190: 'right', 100..200, slides only to 99..199, its caret 24 in,
+      // not the 10 that would have fit it
+      const shorter = { ...room, right: 190 }
+      expect(placePopover({ x: 150, y: 100, width: 50, height: 44 }, { width: 100, height: 100 }, shorter, false)).toMatchObject({ align: 'right', shift: -1 })
+    })
+
     it('picks the side with more room when both are wide enough', () => {
       const wide = { left: 12, top: 74, right: 1012, bottom: 828 }
       expect(placePopover({ x: 300, y: 418, width: 44, height: 44 }, { width: 200, height: 760 }, wide, true).side).toBe('right')

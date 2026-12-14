@@ -1,5 +1,5 @@
 import { SeedColor } from '@rific/auto-paper'
-import { getOptionPickerContentSize, getProfilePickerContentSize, OptionPicker, Profile, ProfilePicker, type ProfilePickerColorSection } from '@tastic/profile'
+import { getOptionPickerContentSize, getProfilePickerContentSize, OptionPicker, PICKER_MENU_MIN_WIDTH, Profile, ProfilePicker, type ProfilePickerColorSection } from '@tastic/profile'
 import { ReactNode } from 'react'
 import { type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native'
 import { Text } from 'react-native-paper'
@@ -7,7 +7,7 @@ import { Text } from 'react-native-paper'
 import { InlineColorPicker } from './InlineColorPicker'
 import { LabeledDropdownOption } from './LabeledDropdown'
 import { ReadyButton } from './ReadyButton'
-import { AlignResult } from './useAutoAlign'
+import { AlignResult, type PlacementOptions } from './useAutoAlign'
 import { PopoverHost, usePopoverHost } from './usePopoverHost'
 import { useZoneClampedAlign } from './useZoneClampedAlign'
 
@@ -106,6 +106,12 @@ export interface PlayerSetupPanelProps<C extends string = string> {
   // Navigates to a profile-management screen - typically only ever wired up for one seat (a rotated
   // second zone often can't host a working text keyboard).
   onManageProfiles?: () => void
+  // A Remove row at the end of the seat button's menu (ProfilePicker's `onRemove`), drawn in the theme's danger
+  // red and named `removeLabel` for a screen reader ("Remove Player 2"): for a host whose seats can leave, as the
+  // shell's setup pages, where it took the place of an x on each seat (Jay, 2026-12-12). Omit where this seat
+  // can't. A CPU seat's menu has none. Needs @tastic/profile 0.34.0+.
+  onRemove?: () => void
+  removeLabel?: string
   // Generic over the calling app's own CPU-difficulty union, matching LabeledDropdownOption<T>'s own
   // genericness - this package has no opinion on what difficulties exist.
   cpuDifficulty?: C
@@ -136,7 +142,9 @@ export interface PlayerSetupPanelProps<C extends string = string> {
   // 0.15, so a host may no longer need one. It replaces the zone clamp, so leave it
   // unset for a panel inside a @tastic/split-screen zone. A hook: keep the same one for the panel's
   // life, and remount the panel (a key) to change it.
-  useSeatPickerAlign?: (open: boolean, contentWidth: number, contentHeight: number) => AlignResult
+  // It's handed the same options useZoneClampedAlign is (0.45.0+: `minWidth` and `heightAt`, so the menu can be drawn
+  // narrower to fit its room), which a host's own may ignore.
+  useSeatPickerAlign?: (open: boolean, contentWidth: number, contentHeight: number, options?: PlacementOptions) => AlignResult
 }
 
 // One panel per player slot in a local-multiplayer loadout/lobby screen: one seat button, an
@@ -153,7 +161,7 @@ export interface PlayerSetupPanelProps<C extends string = string> {
 // Owns its own popover host shared by its own pickers unless a `host` is passed in to share with
 // another panel (or a shared-controls row) instead - same convention as every popover-hosting
 // component in this package.
-export function PlayerSetupPanel<C extends string = string>({ idPrefix, host, label, labelFontFamily, color, onColorChange, swatches, takenColor, takenColors, allowSwapTaken, colorCaption, showColor = true, colorAlignOverride, isHuman, secondPicker, secondPickerId, ready, onToggleReady, dark, showReadyButton = true, profiles, selectedProfileId, takenProfileId, takenProfileIds, guestLabel, caption, nullLabel, onProfileSelect, onManageProfiles, cpuDifficulty, cpuDifficultyOptions, onCpuDifficultyChange, humanIcon = 'face-man', cpuIcon = 'robot', previewValue, triggerStyle, readySurfaceColor, useSeatPickerAlign }: PlayerSetupPanelProps<C>) {
+export function PlayerSetupPanel<C extends string = string>({ idPrefix, host, label, labelFontFamily, color, onColorChange, swatches, takenColor, takenColors, allowSwapTaken, colorCaption, showColor = true, colorAlignOverride, isHuman, secondPicker, secondPickerId, ready, onToggleReady, dark, showReadyButton = true, profiles, selectedProfileId, takenProfileId, takenProfileIds, guestLabel, caption, nullLabel, onProfileSelect, onManageProfiles, onRemove, removeLabel, cpuDifficulty, cpuDifficultyOptions, onCpuDifficultyChange, humanIcon = 'face-man', cpuIcon = 'robot', previewValue, triggerStyle, readySurfaceColor, useSeatPickerAlign }: PlayerSetupPanelProps<C>) {
   const ownHost = usePopoverHost()
   const popover = host ?? ownHost
   // Checking *this panel's own* ids, not just "is anything open on the host" - when `host` is
@@ -181,14 +189,18 @@ export function PlayerSetupPanel<C extends string = string>({ idPrefix, host, la
   // useZoneClampedAlign does, and outside one it's useAutoAlign's own placement (or the host's own,
   // useSeatPickerAlign). Sized from the same section and rows the picker draws.
   const seatPickerId = showProfilePicker ? getProfilePopoverId(idPrefix) : getCpuDifficultyPopoverId(idPrefix)
-  const seatPickerSize = showProfilePicker ? getProfilePickerContentSize(profiles!.length, !!onManageProfiles, colorSection) : getOptionPickerContentSize(cpuDifficultyOptions?.length ?? 0, colorSection)
+  // A menu wider than its room (one of two side by side halves in a narrow window, a party's quarter) is drawn
+  // narrower to fit it, down to @tastic/profile's floor, its color page a column fewer and a row taller, so two
+  // players' menus never overlap (Jay, 2026-12-12: "Yes, narrow them").
+  const seatPickerSizeAt = (width?: number) => (showProfilePicker ? getProfilePickerContentSize(profiles!.length, !!onManageProfiles, colorSection, true, !!onRemove, width) : getOptionPickerContentSize(cpuDifficultyOptions?.length ?? 0, colorSection, width))
+  const seatPickerSize = seatPickerSizeAt()
   const useSeatAlign = useSeatPickerAlign ?? useZoneClampedAlign
-  const seatPickerAlign = useSeatAlign(seatButton && popover.openId === seatPickerId, seatPickerSize.width, seatPickerSize.height)
+  const seatPickerAlign = useSeatAlign(seatButton && popover.openId === seatPickerId, seatPickerSize.width, seatPickerSize.height, { heightAt: (width) => seatPickerSizeAt(width).height, minWidth: PICKER_MENU_MIN_WIDTH })
 
   return (
     <View style={[styles.panel, ownPopoverOpen && styles.panelOpen]}>
       {showProfilePicker ? (
-        <ProfilePicker idPrefix={idPrefix} host={popover} profiles={profiles!} selectedId={selectedProfileId ?? null} takenId={takenProfileId} takenIds={takenProfileIds} color={drawn} dark={dark} guestLabel={guestLabel ?? 'GUEST'} caption={caption} nullLabel={nullLabel} onSelect={(profile: Profile | null) => onProfileSelect?.(profile)} onManage={onManageProfiles} colorSection={colorSection} alignOverride={seatPickerAlign} triggerStyle={triggerStyle} />
+        <ProfilePicker idPrefix={idPrefix} host={popover} profiles={profiles!} selectedId={selectedProfileId ?? null} takenId={takenProfileId} takenIds={takenProfileIds} color={drawn} dark={dark} guestLabel={guestLabel ?? 'GUEST'} caption={caption} nullLabel={nullLabel} onSelect={(profile: Profile | null) => onProfileSelect?.(profile)} onManage={onManageProfiles} onRemove={onRemove} removeLabel={removeLabel} colorSection={colorSection} alignOverride={seatPickerAlign} triggerStyle={triggerStyle} />
       ) : showCpuDifficulty ? (
         <OptionPicker id={getCpuDifficultyPopoverId(idPrefix)} host={popover} caption={caption} options={cpuDifficultyOptions!} value={cpuDifficulty!} onChange={onCpuDifficultyChange!} color={drawn} dark={dark} icon={cpuIcon} colorSection={colorSection} alignOverride={seatPickerAlign} triggerStyle={triggerStyle} />
       ) : (

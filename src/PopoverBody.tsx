@@ -56,6 +56,10 @@ interface Props {
   // `side` and `sideOffset`); with `side` unset (the default) it opens above or below as ever.
   side?: 'left' | 'right'
   sideOffset?: number
+  // Above or below, slides the box this far sideways from where `align` puts it (positive: right), the
+  // caret staying on the trigger's middle (0.45.0+). AlignResult's `shift`, which keeps the box inside
+  // its room; leave it out with an `align` of your own.
+  shift?: number
   // The trigger's own height, in px, for the caret beside it. Defaults to triggerSize (a square
   // trigger, like SectionedDropdown's).
   triggerHeight?: number
@@ -63,6 +67,12 @@ interface Props {
   // its content (its onLayout) before placing it. SectionedDropdown does, on a menu's first open.
   hidden?: boolean
 }
+
+// The box keeps a press on its own background (its padding, a heading, a hint between its rows), 2026-12-12.
+// Without it the press went on up to the box's ancestors, so a page that closes its menus on a press nothing
+// else takes had to guard each group holding a menu itself (the Stats screen's pickers, a table seat with its
+// menu open), or the menu closed under the finger. Its rows are deeper and still take their own presses first.
+const claimTouch = () => true
 
 // Rendered inline as an absolutely-positioned sibling of its own trigger (never via Portal), so it
 // inherits any rotation transform the trigger's zone applies - a Portal-based popover renders at
@@ -81,7 +91,7 @@ interface Props {
 // box now hangs off a zero-height strip pinned to the wrapper's bottom edge (`bottom: 0`) or top edge
 // (`top: 0`), spanning its width, and sits at the strip's `top: 0` or `bottom: 0`. The web never had
 // the errata and lands exactly where it did.
-export function PopoverBody({ visible, children, align = 'center', verticalAlign = 'below', caretColor, caretBorderColor, caretBorderWidth = 1, triggerSize = 0, cornerRadius = BOX_RADIUS, side, sideOffset = 0, triggerHeight = triggerSize, hidden = false }: Props) {
+export function PopoverBody({ visible, children, align = 'center', verticalAlign = 'below', caretColor, caretBorderColor, caretBorderWidth = 1, triggerSize = 0, cornerRadius = BOX_RADIUS, side, sideOffset = 0, triggerHeight = triggerSize, hidden = false, shift = 0 }: Props) {
   // The box hangs outside its row, and a page that drops its off-screen children would take it with one
   // scrolled away.
   useHoldScroll(visible)
@@ -105,7 +115,7 @@ export function PopoverBody({ visible, children, align = 'center', verticalAlign
     const caretPlace = (size: number, halfFootprint: number): ViewStyle => ({ [right ? 'left' : 'right']: -size + CARET_DIP, top: caretCenter - halfFootprint })
     return (
       <View style={[styles.sideEdge, right ? styles.sideEdgeRight : styles.sideEdgeLeft, hiddenStyle]} pointerEvents={pointerEvents}>
-        <View style={[styles.content, right ? styles.contentBesideRight : styles.contentBesideLeft, { top: sideOffset }]}>
+        <View onStartShouldSetResponder={claimTouch} style={[styles.content, right ? styles.contentBesideRight : styles.contentBesideLeft, { top: sideOffset }]}>
           {children}
           {caretColor && (
             <>
@@ -132,8 +142,11 @@ export function PopoverBody({ visible, children, align = 'center', verticalAlign
   // however much wider the actual popover box grows.
   // A centered box is wider than its trigger, so its caret is never near a corner; a box aligned to
   // a side keeps the caret's whole base (the ring's, the wider of the two) past its rounded corner.
-  const caretCenter = align === 'center' ? triggerSize / 2 : Math.max(triggerSize / 2, cornerRadius + ringSize)
+  // A slid box (`shift`) moves its caret back the other way, so it still points at the trigger's middle.
+  const caretCenter = align === 'center' ? triggerSize / 2 - shift : Math.max(triggerSize / 2 + (align === 'right' ? shift : -shift), cornerRadius + ringSize)
   const caretOffset = (halfFootprint: number): ViewStyle => (align === 'right' ? { right: caretCenter - halfFootprint } : { left: caretCenter - halfFootprint })
+  // The box's edges moved together by `shift`: the anchored edge, and the far one too where it's centred.
+  const shiftStyle: ViewStyle | null = shift === 0 ? null : align === 'left' ? { left: shift } : align === 'right' ? { right: -shift } : { left: shift, right: -shift }
   // Below the trigger: caret sits at content's top edge, apex pointing up (a filled border-bottom
   // makes an apex-up triangle), dipping upward past that edge. Above the trigger: mirrored - caret
   // sits at content's bottom edge, apex pointing down (filled border-top), dipping downward past it.
@@ -143,7 +156,7 @@ export function PopoverBody({ visible, children, align = 'center', verticalAlign
 
   return (
     <View style={[styles.edge, above ? styles.edgeTop : styles.edgeBottom, hiddenStyle]} pointerEvents={pointerEvents}>
-      <View style={[styles.content, alignStyle, verticalStyle]}>
+      <View onStartShouldSetResponder={claimTouch} style={[styles.content, alignStyle, shiftStyle, verticalStyle]}>
         {children}
         {/* Painted after (on top of) the box above, dipping into its edge - see CARET_DIP - so it
       reads as one continuous outline flowing from the trigger into the box, not a separate chip

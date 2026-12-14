@@ -24,7 +24,9 @@ corner of the screen.
 - **`usePopoverHost()`**: tracks which *one* popover (by id) is open within a group, so opening one
   closes any sibling already open in the same group.
 - **`PopoverBody`**: the low-level popover shell (position, caret, alignment). `SectionedDropdown`
-  and `InlineColorPicker` are built on it. With the box aligned left or right, the caret keeps its
+  and `InlineColorPicker` are built on it. Its box keeps a press on its own background, its padding or a
+  heading (0.45.0+), so a page that closes its menus on a press nothing else takes doesn't close one from
+  inside it; its rows still take their own presses. With the box aligned left or right, the caret keeps its
   base clear of the box's rounded corner (`cornerRadius`, 12 by default, every fleet menu's), so a
   narrow trigger gets a clean outline instead of a jagged notch where the caret crosses the curve.
   `side` (`'left'` or `'right'`, 0.44.0+) opens the box beside its trigger instead of above or below
@@ -32,13 +34,23 @@ corner of the screen.
   caret on the near edge pointing sideways at the trigger's middle (`triggerHeight`, which defaults to
   `triggerSize`, says where that is); `useAutoAlign` with `beside` hands back both. `hidden` lays the
   box out but draws none of it and takes no touches, for a caller measuring its content before placing
-  it.
+  it. `shift` (0.45.0+, default 0) slides the box sideways from where `align` puts it, positive to its
+  right, with the caret moved back the other way so it still points at the trigger; `useAutoAlign`
+  hands it back when the box needs it to stay in its room.
 - **`useAutoAlign`**: measures a trigger's actual on-screen position and picks where a popover opens
   from it without crossing the safe area (the device's insets from react-native-safe-area-context's
   provider, plus a 12pt margin; the window's edges outside a provider): below it if the whole popover
   fits there, else above it if it fits there, else whichever has more room, with a `maxHeight` for the
   caller to cap content and scroll. Horizontally (left/right/center) it centres on the trigger unless
-  that runs past one side. An optional `bounds` View (a scroll view that clips the popover) stands in
+  that runs past one side. Where even the side it's aligned to runs past the other side (a narrow room:
+  a quarter of a party, half of a side by side pair), it hands back a `shift` (0.45.0+) that slides the
+  box back inside, by as little as it takes, or centres it on the room where it's wider than the room
+  (though never past the safe area's own sides); a box that slides keeps its caret at least 24pt in from
+  its corners. With `{ minWidth, heightAt }` (0.45.0+) a box wider than its zone itself (the window, or
+  a quarter or half of one) is drawn narrower, at the room's width but never below `minWidth`: the
+  result's `width` says how wide (absent where it keeps the width asked for), and `heightAt(width)`
+  gives its height at that width, so above or below is chosen for the box as drawn. One that fits its
+  zone by running into the 12pt margins keeps its width. An optional `bounds` View (a scroll view that clips the popover) stands in
   for the window's edges. `useAutoAlign(open, width, height, bounds, { beside: true })` (0.44.0+) also
   lets a popover that fits neither above nor below open to the trigger's left or right, whichever has
   more room, slid up or down to stay in the safe area and capped to its height if it's taller still:
@@ -65,6 +77,14 @@ corner of the screen.
   before it shows, and every later open uses that height at once. Inside a `@tastic/split-screen`
   zone it stays in the player's own half and opens the right way for player 2's turned one, with no
   `alignOverride` (it places itself with `useZoneClampedAlign`).
+- **Dial measurements** (0.45.0+, also in `@tastic/hud/chrome`, with no Skia): `DIAL_SIZE` (44, a dial's
+  trigger and its gauge's `size`), `DIAL_ICON_SIZE` (22, its glyph), `DIAL_ARC_GAP` (2, from the trigger's edge
+  to the ring's center line, so its radius is `DIAL_SIZE / 2 + DIAL_ARC_GAP`), `DIAL_LIT_WIDTH` (7) and
+  `DIAL_UNLIT_WIDTH` (3), a lit and an unlit dash's stroke, `DIAL_UNLIT_OPACITY` (0.35) for the unlit ones,
+  `DIAL_DASH_GAP` (9, the space between two dashes along the ring's center line; the dashes have round ends, which
+  reach half their stroke into it) and `DIAL_LABEL_GAP` (12, from a list row's dial to its label).
+  `SectionedDropdown` and `TriggerGauge` draw from them, so a control set beside the dials can take their size
+  (`@tastic/shell`'s Players button).
 - **`OptionGroup`** (0.44.0+): a game's settings drawn either way from one description. Put its
   `SectionedDropdown`s inside one and set `compact`: `true` lays them as dials in a wrapping, centered
   row (`gap`, 20 by default); `false` unfolds each dial into a full-width row, the form with room (a
@@ -140,7 +160,11 @@ corner of the screen.
   with `@tastic/profile` 0.29.0+) is a small line over the seat button's label naming the seat
   ("Player", "Player 2"), handed to whichever picker the seat draws. `takenProfileIds` and
   `takenColors` (0.42.0+, with `@tastic/profile` 0.32.0+) mark several other seats' profiles and colors
-  taken, as `takenProfileId` and `takenColor` mark one's.
+  taken, as `takenProfileId` and `takenColor` mark one's. `onRemove` and `removeLabel` (0.45.0+, with
+  `@tastic/profile` 0.34.0+) add a Remove row at the end of a human seat's menu, in the theme's danger
+  red (brighter on a dark menu, so it reads), named `removeLabel` for a screen reader ("Remove Player 2"): it closes the menu and calls
+  `onRemove`, which does the rest (a confirm included). Leave them off where the seat can't leave; a
+  CPU seat's menu has none.
   Ported from five apps' own near-identical `PlayerSetupPanel.tsx`/`LobbyPlayerPanel.tsx`
   (AirHockey, BoxHockey, Pong, LightCycles, Snake), which had all independently converged on this
   exact skeleton. See "The secondPicker slot" below before wiring up that one prop.
@@ -154,7 +178,10 @@ corner of the screen.
   hook of the host's own for the seat button's dropdown, in place of `useZoneClampedAlign`; it was
   added for a screen turned by `@tastic/core`'s old drawn rotation, which nothing does since core 0.15,
   so a host may no longer need one. Leave it unset inside a split-screen zone, and keep the same hook
-  for the panel's life).
+  for the panel's life. It's called with a fourth argument since 0.45.0, `PlacementOptions` with
+  `minWidth` and `heightAt`, which a host's hook passes on: the seat menu narrows to its room down to
+  `@tastic/profile`'s `PICKER_MENU_MIN_WIDTH`, 180, where a side by side half or a quarter is narrower
+  than its 220).
 - **`CornerActionButtons`**: Back (top-left) + Settings (top-right) icon buttons fixed at a
   screen's rotated corners. This isn't just a loadout/lobby-screen convention - it's the right
   default for *any* screen with top-corner icon buttons, home screens included: every app in the
@@ -522,7 +549,11 @@ first-class export of this package: the same placement as `useAutoAlign`, with t
 (via `@tastic/split-screen`'s `useZoneBounds()`) standing in for the screen's wherever they're
 closer. In a `DualZoneLayout` that's the shared row's edge on the side the zone sits; in a zone with a
 whole rectangle of its own (`@tastic/split-screen` 0.7.0's `FourZoneLayout`, a player's quarter) it's
-all four edges. The safe area still bounds the rest. For a zone turned 180° (player 2 face to face)
+all four edges. Where the zone reports the shared row's middle (`sharedMidY`, split-screen 0.7.2+: face
+to face, and a party's quarters), the popover may cover the shared row up to it, never past it, so a menu
+opening toward the middle has half the band's room too and never meets a menu from the other side
+(0.45.0+); side by side it still stops at the row, and each half's `rect` (split-screen 0.7.2+) keeps its
+menus on its own side of the line between the halves. The safe area still bounds the rest. For a zone turned 180° (player 2 face to face)
 it decides from that player's side, mirroring the trigger and the limits, since `PopoverBody`'s
 'below' is drawn above its trigger there and its 'right' to the trigger's left: so a popover opens
 toward player 2 when it can, and its labels are the ones `PopoverBody` needs as they are.
@@ -531,8 +562,8 @@ only ever imported if you actually call `useZoneClampedAlign` (or render `Sectio
 places itself with it).
 
 Same signature and return shape as `useAutoAlign`, `bounds` aside (`open`, `contentWidth`,
-`contentHeight`, and the same optional `{ beside }`, in; `align`, `verticalAlign`, `maxHeight`,
-`measured`, `triggerRef`, and `side`/`sideOffset` with `beside`, out - exported as `AlignResult`, see
+`contentHeight`, and the same optional `PlacementOptions`, `{ beside, minWidth, heightAt }`, in; `align`, `verticalAlign`, `maxHeight`,
+`measured`, `triggerRef`, `shift` where the box slides, `width` where it was narrowed, and `side`/`sideOffset` with `beside`, out - exported as `AlignResult`, see
 below) so it's a drop-in replacement anywhere `useAutoAlign` is called directly. Outside a
 `@tastic/split-screen` zone (`useZoneBounds()` returns `null`), it's `useAutoAlign`'s own decision -
 safe to reach for even in a component that might or might not end up inside one:
@@ -556,7 +587,8 @@ some other way):
 `ControlSchemePicker` forwards `alignOverride` straight through to the
 `SectionedDropdown` it renders internally, so the same call works there too. `PlayerSetupPanel`
 places its seat button's dropdown (the profile or CPU-difficulty picker) itself, with
-`useZoneClampedAlign` (or the host's own `useSeatPickerAlign`, see above), so there is nothing to
+`useZoneClampedAlign` (or the host's own `useSeatPickerAlign`, see above), narrowed to its zone where
+the zone is narrower than the menu (see `useAutoAlign`'s `minWidth`), so there is nothing to
 wire for it. Its fallback color swatch, drawn only on a seat with neither picker, isn't a `ReactNode`
 slot your own code renders (see "The secondPicker slot" below), so the panel takes
 `colorAlignOverride` for it, forwarded straight to that `InlineColorPicker`'s `alignOverride`.
@@ -939,6 +971,7 @@ and `@tastic/split-screen` but no Skia: `@tastic/shell` loads its loadout throug
 
 - `PlayerSetupPanel` (and `getColorPopoverId`, `getProfilePopoverId`, `getCpuDifficultyPopoverId`)
 - `ReadyButton`, `SharedActionBand`, `useZoneClampedAlign`
+- `OptionGroup`, `useOptionsCompact`, `OptionActions`
 - the `MenuOption` type (the shape a CPU's difficulty menu is built from)
 
 ```tsx
@@ -1062,8 +1095,8 @@ resolve module".
 | `react-native-safe-area-context` | >=5.0.0 | main entry and `./lobby` (`useZoneClampedAlign`), `./chrome` (`BaseSettingsDialog`) |
 | `@tastic/core` | >=0.15.0, optional | main entry: `BaseSettingsDialog` and `ControlSchemePicker` (`useIsTouchPrimaryDevice`), `InlineColorPicker` and `TriggerGauge` (`clamp`), `ContentGutter` (`computeContentBounds`); `./chrome` (`BaseSettingsDialog`, `InlineColorPicker`, `ContentGutter`); `./lobby` (`PlayerSetupPanel`'s color picker). 0.15 is where the OS turns the screen and core stops drawing a turn: this package follows no turn of its own, so on core 0.14 its dialogs and popovers would stay upright on a turned screen |
 | `@rific/updater` | >=0.4.0, optional | main entry and `./chrome`: `BaseSettingsDialog`, `UpdateDialog` |
-| `@tastic/profile` | >=0.32.0, optional | main entry: `PlayerSetupPanel` (its seat button is `ProfilePicker` or `OptionPicker`; `takenColors` is its color page's `takenValues`, first shipped in 0.32.0), `AchievementUnlockList` (`ProfileChip`); `./lobby` (`PlayerSetupPanel`) |
-| `@tastic/split-screen` | >=0.7.0, optional | main entry and `./lobby`: `useZoneClampedAlign` (a zone's whole `rect`, first shipped in 0.7.0) |
+| `@tastic/profile` | >=0.34.0, optional | main entry: `PlayerSetupPanel` (its seat button is `ProfilePicker` or `OptionPicker`; `takenColors` is its color page's `takenValues`, first shipped in 0.32.0; a seat menu narrowed to its room, `PICKER_MENU_MIN_WIDTH` and the sizes' `width`, and its Remove row, in 0.34.0), `AchievementUnlockList` (`ProfileChip`); `./lobby` (`PlayerSetupPanel`) |
+| `@tastic/split-screen` | >=0.7.2, optional | main entry and `./lobby`: `useZoneClampedAlign` (a zone's whole `rect`, first shipped in 0.7.0, and the band's middle, `sharedMidY`, with side by side halves' `rect`, in 0.7.2) |
 | `@shopify/react-native-skia` | >=2.6.0, optional | `TriggerGaugeHost`'s gauge (loaded when one mounts) and `./skia` |
 | `@tastic/achievements` | >=0.2.0, optional | `AchievementCatalogSection`, `AchievementUnlockList`, type-only (`AchievementCatalogRow`, first exported in 0.2.0; `AchievementTier`); `./chrome` needs it installed only to type-check |
 

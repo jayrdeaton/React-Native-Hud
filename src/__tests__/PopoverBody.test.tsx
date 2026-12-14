@@ -191,6 +191,39 @@ describe('PopoverBody', () => {
     expect(caretStyles().some((entries) => entries.some((e) => e.left === 2))).toBe(true)
   })
 
+  // A box slid back inside its room (AlignResult's shift: a menu kept in its own quarter or half, 2026-12-12) moves its
+  // anchored edge, and its caret the other way, so the caret still points at the trigger.
+  it('slides the box by shift, keeping the caret on the trigger', () => {
+    render(
+      <PopoverBody visible align='left' shift={-20} caretColor='#abcdef' triggerSize={140}>
+        PANEL_CONTENT
+      </PopoverBody>
+    )
+    expect(contentStyle()?.some((e) => e.left === -20)).toBe(true)
+    // ringSize = 7 + 1 = 8; centered at 140/2 + 20 = 90: the ring at 90 - 8 = 82
+    expect(caretStyles().some((entries) => entries.some((e) => e.left === 82))).toBe(true)
+    ;(mockViewRender as jest.Mock).mockClear()
+
+    render(
+      <PopoverBody visible align='right' shift={-10} caretColor='#abcdef' triggerSize={140}>
+        PANEL_CONTENT
+      </PopoverBody>
+    )
+    expect(contentStyle()?.some((e) => e.right === 10)).toBe(true)
+    // From the right: 140/2 - 10 = 60, the ring at 52
+    expect(caretStyles().some((entries) => entries.some((e) => e.right === 52))).toBe(true)
+    ;(mockViewRender as jest.Mock).mockClear()
+
+    render(
+      <PopoverBody visible align='center' shift={15} caretColor='#abcdef' triggerSize={140}>
+        PANEL_CONTENT
+      </PopoverBody>
+    )
+    expect(contentStyle()?.some((e) => e.left === 15 && e.right === -15)).toBe(true)
+    // 140/2 - 15 = 55, the ring at 47
+    expect(caretStyles().some((entries) => entries.some((e) => e.left === 47))).toBe(true)
+  })
+
   // React Native's Yoga errata resolve an absolute child's percentage insets against the space its parent was offered, a whole multi-line
   // row in a wrapping one, so a menu in the first line opened a row too low on native: the box hangs off a zero-height strip pinned with
   // plain insets instead.
@@ -221,6 +254,23 @@ describe('PopoverBody', () => {
   })
 
   // Jay, 2026-12-05: a menu too tall for above or below opens to the side of its trigger instead.
+  // A page that closes its menus on a press nothing else takes would otherwise close one from a press on its
+  // own padding or heading: the box takes those, and only the box (the strip it hangs off takes nothing).
+  it('keeps a press on its own background, above, below or beside its trigger', () => {
+    const propsOf = (entries: Record<string, unknown>[] | undefined) => (mockViewRender as jest.Mock).mock.calls.map((call) => call[0] as { style?: unknown; onStartShouldSetResponder?: () => boolean }).find((props) => entries && JSON.stringify(flatten(props.style)) === JSON.stringify(entries))
+    for (const placement of [{ verticalAlign: 'below' as const }, { verticalAlign: 'above' as const }, { side: 'right' as const }]) {
+      ;(mockViewRender as jest.Mock).mockClear()
+      const { unmount } = render(
+        <PopoverBody visible {...placement} triggerSize={44}>
+          PANEL_CONTENT
+        </PopoverBody>
+      )
+      expect(propsOf(contentStyle())?.onStartShouldSetResponder?.()).toBe(true)
+      expect(propsOf(viewStyles().find(isEdge))?.onStartShouldSetResponder).toBeUndefined()
+      unmount()
+    }
+  })
+
   describe('beside the trigger', () => {
     const merged = (entries: Record<string, unknown>[] | undefined) => Object.assign({}, ...(entries ?? []))
 

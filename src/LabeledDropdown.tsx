@@ -70,6 +70,8 @@ export function LabeledDropdown<T extends string>({ id, host, options, value, on
   const placement = alignOverride ?? auto
   const { maxHeight, measured, triggerRef, verticalAlign } = placement
   const align = forcedAlign ?? placement.align
+  // Slid only where the placement chose the alignment it's slid from.
+  const shift = forcedAlign ? undefined : placement.shift
 
   const handleSelect = (option: LabeledDropdownOption<T>) => {
     onChange(option.value)
@@ -88,7 +90,7 @@ export function LabeledDropdown<T extends string>({ id, host, options, value, on
       </TouchableRipple>
 
       {/* Gated on `measured`, not just `open` - see InlineColorPicker's identical fix. */}
-      <PopoverBody visible={open && measured} align={align} verticalAlign={verticalAlign} caretColor={menuBg} caretBorderColor={color} caretBorderWidth={2} triggerSize={TRIGGER_HEIGHT}>
+      <PopoverBody visible={open && measured} align={align} verticalAlign={verticalAlign} shift={shift} caretColor={menuBg} caretBorderColor={color} caretBorderWidth={2} triggerSize={TRIGGER_HEIGHT}>
         <ScrollView style={[styles.menu, { backgroundColor: menuBg, borderColor: color, width: POPOVER_WIDTH, maxHeight }]} contentContainerStyle={styles.menuContent} showsVerticalScrollIndicator={false}>
           {options.map((option) => {
             const isSelected = option.value === value

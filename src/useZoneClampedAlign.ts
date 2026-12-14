@@ -26,5 +26,5 @@ import { AlignResult, PlacementOptions, usePlacement } from './useAutoAlign'
 // `includeTransform: true`, and the web reads the drawn box.)
 export function useZoneClampedAlign(open: boolean, contentWidth: number, contentHeight: number, options?: PlacementOptions): AlignResult {
   const zone = useZoneBounds()
-  return usePlacement(open, contentWidth, contentHeight, { beside: options?.beside, zone })
+  return usePlacement(open, contentWidth, contentHeight, { ...options, zone })
 }

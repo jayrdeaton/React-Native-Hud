@@ -4,6 +4,8 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { Easing, useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated'
 
+import { DIAL_ARC_GAP, DIAL_DASH_GAP, DIAL_LIT_WIDTH, DIAL_UNLIT_OPACITY, DIAL_UNLIT_WIDTH } from './dialMetrics'
+
 export interface TriggerGaugeProps {
   // One dash per option - a single-select section's arc (grid size, speed, trail speed, CPU
   // difficulty) lights exactly one dash at the selected index; a multi-select section's (powerups)
@@ -43,20 +45,18 @@ export interface TriggerGaugeProps {
   endDeg?: number
 }
 
-// Stroke width for an unlit dash - thin, so it reads as a faint outline rather than competing with
-// the lit one for attention.
-const UNLIT_THICKNESS = 3
-// Stroke width for a lit dash - noticeably thicker than UNLIT_THICKNESS, so the active option looks
-// like it's actually "filled in" rather than just recolored.
-const LIT_THICKNESS = 7
+// Stroke widths for an unlit dash (thin, a faint outline rather than competing with the lit one for attention) and a
+// lit one (noticeably thicker, so the active option looks filled in rather than just recolored): dialMetrics', which
+// a control drawn beside the dials reads too.
+const UNLIT_THICKNESS = DIAL_UNLIT_WIDTH
+const LIT_THICKNESS = DIAL_LIT_WIDTH
 // Gap between consecutive dashes when auto-sizing (dashWidth omitted) - constant regardless of
 // segment count, which is what keeps the arc reading as one dashed line instead of a solid merged
 // ring (many segments) - sized generously so unlit and lit dashes read as clearly separate marks
-// rather than blending into one ring at a glance.
-const DASH_GAP_PX = 9
-// Gap between the trigger's own icon circle and the arc - small, so the dashes sit close in around
-// the icon rather than floating well outside its silhouette.
-const ARC_GAP = 2
+// rather than blending into one ring at a glance (dialMetrics').
+const DASH_GAP_PX = DIAL_DASH_GAP
+// Gap between the trigger's own icon circle and the arc (dialMetrics').
+const ARC_GAP = DIAL_ARC_GAP
 // Baseline for startDeg when the caller passes neither prop at all - arbitrary in principle (any
 // value gives a full circle once endDeg defaults to match it, see the component signature below),
 // picked as 6 o'clock so the seam sits tucked underneath the trigger rather than across its top.
@@ -279,7 +279,7 @@ export function TriggerGauge({ segments, litIndices, size, accentColor, mutedCol
   return (
     <View style={[styles.container, gaugeSizeStyle]} pointerEvents='none'>
       <Canvas style={canvasSizeStyle}>
-        <Path path={unlitPath} style='stroke' strokeWidth={UNLIT_THICKNESS} strokeCap='round' color={mutedColor} opacity={0.35} />
+        <Path path={unlitPath} style='stroke' strokeWidth={UNLIT_THICKNESS} strokeCap='round' color={mutedColor} opacity={DIAL_UNLIT_OPACITY} />
         <Path path={litPath} style='stroke' strokeWidth={LIT_THICKNESS} strokeCap='round' color={accentColor} opacity={1} />
       </Canvas>
     </View>

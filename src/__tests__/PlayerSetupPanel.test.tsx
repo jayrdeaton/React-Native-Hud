@@ -130,6 +130,13 @@ describe('PlayerSetupPanel', () => {
       expect(onProfileSelect).toHaveBeenCalledWith(profiles[0])
     })
 
+    it("hands the seat's Remove row to the profile picker, and sizes the menu for it", () => {
+      const onRemove = jest.fn()
+      renderPanel({ profiles: [ADA], onProfileSelect: jest.fn(), onRemove, removeLabel: 'Remove Player 2' })
+      expect(profilePickerProps()).toEqual(expect.objectContaining({ onRemove, removeLabel: 'Remove Player 2' }))
+      expect(getProfilePickerContentSize).toHaveBeenLastCalledWith(1, false, profilePickerProps().colorSection, true, true, undefined)
+    })
+
     it("defaults the profile picker's guestLabel to 'GUEST' when omitted", () => {
       renderPanel({ profiles: [], onProfileSelect: jest.fn() })
 
@@ -365,7 +372,7 @@ describe('PlayerSetupPanel', () => {
     it("places the profile seat button's dropdown itself, sized from the same rows and Color row it draws", () => {
       const { hostBoxRef } = renderPanel({ profiles: [ADA], onProfileSelect: jest.fn(), onManageProfiles: jest.fn(), colorCaption: 'Snake only', selectedProfileId: 'a' })
 
-      expect(getProfilePickerContentSize).toHaveBeenLastCalledWith(1, true, profilePickerProps().colorSection)
+      expect(getProfilePickerContentSize).toHaveBeenLastCalledWith(1, true, profilePickerProps().colorSection, true, false, undefined)
       expect(usePlacement).toHaveBeenLastCalledWith(false, 220, 301, expect.objectContaining({ zone: null }))
       expect(profilePickerProps().alignOverride).toEqual(expect.objectContaining({ measured: expect.any(Boolean), triggerRef: expect.anything() }))
 
@@ -373,10 +380,20 @@ describe('PlayerSetupPanel', () => {
       expect(usePlacement).toHaveBeenLastCalledWith(true, 220, 301, expect.objectContaining({ zone: null }))
     })
 
+    // Jay, 2026-12-12, of two side by side menus overlapping in a narrow window: "Yes, narrow them"
+    it('lets the seat menu be drawn narrower to fit its room, sized for the narrower width', () => {
+      renderPanel({ profiles: [ADA], onProfileSelect: jest.fn(), onManageProfiles: jest.fn(), selectedProfileId: 'a' })
+      const options = (usePlacement as jest.Mock).mock.lastCall[3] as { minWidth: number; heightAt: (width: number) => number }
+      expect(options.minWidth).toBe(180)
+      ;(getProfilePickerContentSize as jest.Mock).mockReturnValueOnce({ width: 180, height: 337 })
+      expect(options.heightAt(180)).toBe(337)
+      expect(getProfilePickerContentSize).toHaveBeenLastCalledWith(1, true, profilePickerProps().colorSection, true, false, 180)
+    })
+
     it("places the CPU seat button's dropdown from its own size", () => {
       const { hostBoxRef } = renderPanel(cpuSeat)
 
-      expect(getOptionPickerContentSize).toHaveBeenLastCalledWith(DIFFICULTY_OPTIONS.length, optionPickerProps().colorSection)
+      expect(getOptionPickerContentSize).toHaveBeenLastCalledWith(DIFFICULTY_OPTIONS.length, optionPickerProps().colorSection, undefined)
       expect(usePlacement).toHaveBeenLastCalledWith(false, 220, 202, expect.objectContaining({ zone: null }))
 
       act(() => hostBoxRef.current!.toggle(getCpuDifficultyPopoverId('p1')))
@@ -463,13 +480,13 @@ describe('PlayerSetupPanel', () => {
       const useSeatPickerAlign = jest.fn(placement)
       const { hostBoxRef } = renderPanel({ profiles: [ADA], onProfileSelect: jest.fn(), onManageProfiles: jest.fn(), useSeatPickerAlign })
 
-      expect(useSeatPickerAlign).toHaveBeenLastCalledWith(false, 220, 301)
+      expect(useSeatPickerAlign).toHaveBeenLastCalledWith(false, 220, 301, expect.objectContaining({ minWidth: 180 }))
       expect(profilePickerProps().alignOverride).toEqual(expect.objectContaining({ verticalAlign: 'below', maxHeight: 521 }))
       expect(useAutoAlign).not.toHaveBeenCalled()
       expect(usePlacement).not.toHaveBeenCalled()
 
       act(() => hostBoxRef.current!.toggle(getProfilePopoverId('p1')))
-      expect(useSeatPickerAlign).toHaveBeenLastCalledWith(true, 220, 301)
+      expect(useSeatPickerAlign).toHaveBeenLastCalledWith(true, 220, 301, expect.objectContaining({ minWidth: 180 }))
       expect(profilePickerProps().alignOverride.verticalAlign).toBe('above')
     })
 
@@ -477,7 +494,7 @@ describe('PlayerSetupPanel', () => {
       const useSeatPickerAlign = jest.fn(placement)
       renderPanel({ ...cpuSeat, useSeatPickerAlign })
 
-      expect(useSeatPickerAlign).toHaveBeenLastCalledWith(false, 220, 202)
+      expect(useSeatPickerAlign).toHaveBeenLastCalledWith(false, 220, 202, expect.objectContaining({ minWidth: 180 }))
       expect(optionPickerProps().alignOverride.maxHeight).toBe(422)
     })
   })

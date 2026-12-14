@@ -6,6 +6,7 @@ import { ScrollView } from 'react-native'
 import { Text } from 'react-native-paper'
 
 import { mockMeasureInWindow, mockViewRender } from '../__mocks__/react-native'
+import { DIAL_ICON_SIZE } from '../dialMetrics'
 import { MONO_FONT } from '../fonts'
 import { LetteringProvider } from '../Lettering'
 import { PopoverBody } from '../PopoverBody'
@@ -357,6 +358,13 @@ describe('SectionedDropdown', () => {
       await renderDropdown([section], { icon: 'cog', staticIcon: true })
 
       expect(triggerProps()).toEqual(expect.objectContaining({ icon: 'cog', size: 22 }))
+    })
+
+    // Jay, 2026-12-12, "Yes, match them": @tastic/shell's Players button takes the dials' size from these exports
+    it('draws its glyph at the exported dial size, the one the dials beside it can read', async () => {
+      await renderDropdown([makeSingle()])
+      expect(DIAL_ICON_SIZE).toBe(22)
+      expect(triggerProps().size).toBe(DIAL_ICON_SIZE)
     })
   })
 

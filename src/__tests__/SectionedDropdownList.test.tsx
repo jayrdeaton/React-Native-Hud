@@ -1,9 +1,11 @@
 import { IconButton, TouchableRipple } from '@rific/feedback-press'
 import { act, render, renderHook } from '@testing-library/react'
 import { createElement, type ReactNode, useEffect } from 'react'
+import { StyleSheet } from 'react-native'
 import { Icon, Text } from 'react-native-paper'
 
 import { mockMeasureInWindow, mockViewRender } from '../__mocks__/react-native'
+import { DIAL_LABEL_GAP, DIAL_SIZE } from '../dialMetrics'
 import { LIST_MAX_WIDTH, OptionGroup } from '../OptionGroup'
 import { PopoverBody } from '../PopoverBody'
 import { PopoverBoundsProvider } from '../popoverBounds'
@@ -123,6 +125,18 @@ describe('SectionedDropdown as a list (OptionGroup, not compact)', () => {
     expect(gauges()).toEqual([{ segments: 3, lit: [1], accent: look.accentColor, muted: look.mutedColor }])
     expect(icons()).toContain('flag-checkered')
     expect(badges()).toEqual([])
+  })
+
+  // Jay, 2026-12-12, "the padding here is not the same": the Players button beside these rows reads this gap from hud
+  it('sets the dial DIAL_LABEL_GAP from the label, the gap a control beside the rows can read', async () => {
+    render(<List hostBoxRef={{ current: null }}>{(host) => <SectionedDropdown id='score' host={host} icon='flag-checkered' accessibilityLabel='Score to win' sections={[matchRules()[0]]} {...look} />}</List>)
+    await settle()
+
+    const content = rowRipple('Score to win: First to 5').children as { props: { style: object; children: { props: { style: object } }[] } }
+    expect(DIAL_LABEL_GAP).toBe(12)
+    expect(StyleSheet.flatten(content.props.style)).toMatchObject({ gap: DIAL_LABEL_GAP })
+    // The gap is from the dial's DIAL_SIZE box, the gauge drawn round it
+    expect(StyleSheet.flatten(content.props.children[0].props.style)).toMatchObject({ height: DIAL_SIZE, width: DIAL_SIZE })
   })
 
   it('draws a dial of several sections as one row with its menu: "Classic + Rink"', async () => {

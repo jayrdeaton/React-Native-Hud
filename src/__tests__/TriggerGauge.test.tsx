@@ -1,14 +1,15 @@
 import { Canvas, Skia } from '@shopify/react-native-skia'
 import { render } from '@testing-library/react'
 
+import { DIAL_ARC_GAP, DIAL_DASH_GAP, DIAL_LIT_WIDTH } from '../dialMetrics'
 import { TriggerGauge, type TriggerGaugeProps } from '../TriggerGauge'
 
-// Mirrors TriggerGauge.tsx's own private constants (not exported) -- recomputing the real formula
-// here, instead of hardcoding the numbers it produces, is what keeps the "settled state" assertions
-// below meaningful documentation of the actual math rather than brittle magic-number snapshots.
-const ARC_GAP = 2
-const LIT_THICKNESS = 7
-const DASH_GAP_PX = 9
+// TriggerGauge.tsx's own constants: dialMetrics' where it draws from them, mirrored where they're private --
+// recomputing the real formula here, instead of hardcoding the numbers it produces, is what keeps the "settled
+// state" assertions below meaningful documentation of the actual math rather than brittle magic-number snapshots.
+const ARC_GAP = DIAL_ARC_GAP
+const LIT_THICKNESS = DIAL_LIT_WIDTH
+const DASH_GAP_PX = DIAL_DASH_GAP
 const MIN_DASH_ANGLE_DEG = 4
 
 function radiusFor(size: number) {

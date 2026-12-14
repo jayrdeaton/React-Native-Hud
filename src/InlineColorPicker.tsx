@@ -154,6 +154,8 @@ export function InlineColorPicker({ id, host, value, onChange, previewValue, swa
   const placement = alignOverride ?? auto
   const { maxHeight, measured, triggerRef, verticalAlign } = placement
   const align = forcedAlign ?? placement.align
+  // Slid only where the placement chose the alignment it's slid from.
+  const shift = forcedAlign ? undefined : placement.shift
   const displayFor = previewValue ?? ((hex: string) => hex)
   const displayValue = displayFor(value)
   const contrastColor = getContrastColor(displayValue)
@@ -185,7 +187,7 @@ export function InlineColorPicker({ id, host, value, onChange, previewValue, swa
       {/* Gated on `measured`, not just `open` - see useAutoAlign's own comment and
       SectionedDropdown's identical fix: without it, the popover mounts for one frame at a stale or
       guessed alignment and visibly jumps once this open's own measurement lands. */}
-      <PopoverBody visible={open && measured} align={align} verticalAlign={verticalAlign} caretColor={menuBg} caretBorderColor={displayValue} caretBorderWidth={SWATCHES_BORDER_WIDTH} triggerSize={size}>
+      <PopoverBody visible={open && measured} align={align} verticalAlign={verticalAlign} shift={shift} caretColor={menuBg} caretBorderColor={displayValue} caretBorderWidth={SWATCHES_BORDER_WIDTH} triggerSize={size}>
         {/* Border matches this trigger's own current color (not a neutral gray) - two triggers can
         sit close together, so the popover needs a clear visual tie back to which one opened it,
         not just its screen position. maxHeight (see useAutoAlign) only actually clamps on a screen

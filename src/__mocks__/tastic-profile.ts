@@ -13,5 +13,7 @@ export const ProfilePicker = jest.fn(() => null)
 export const OptionPicker = jest.fn(() => null)
 export const getProfilePickerContentSize = jest.fn(() => ({ width: 220, height: 301 }))
 export const getOptionPickerContentSize = jest.fn(() => ({ width: 220, height: 202 }))
+// The narrowest a picker's menu is drawn, which the panel hands its placement as `minWidth`.
+export const PICKER_MENU_MIN_WIDTH = 180
 // AchievementUnlockList.test.tsx only asserts which profile each row hands ProfileChip.
 export const ProfileChip = jest.fn(() => null)
