@@ -33,6 +33,20 @@ describe('ReadyButton', () => {
     expect(entries.some((entry) => entry.backgroundColor === '#00ff00')).toBe(true)
   })
 
+  it('says its own label in place of READY?, read with its hint, in either look', () => {
+    render(<ReadyButton color='#0000ff' ready={false} onToggleReady={jest.fn()} label='CONTINUE' accessibilityHint='Continues your puzzle' />)
+    render(<ReadyButton color='#0000ff' ready onToggleReady={jest.fn()} label='NEW' surfaceColor='#ffffff' />)
+
+    expect(screen.getByText('CONTINUE')).toBeTruthy()
+    expect(screen.getByText('NEW')).toBeTruthy()
+    expect(screen.queryByText('READY?')).toBeNull()
+    expect(screen.queryByText('READY ✓')).toBeNull()
+
+    const [outline, pill] = (TouchableRipple as jest.Mock).mock.calls.map(([props]) => props)
+    expect(outline).toMatchObject({ accessibilityRole: 'button', accessibilityLabel: 'CONTINUE', accessibilityHint: 'Continues your puzzle' })
+    expect(pill).toMatchObject({ accessibilityRole: 'button', accessibilityLabel: 'NEW' })
+  })
+
   it('invokes onToggleReady exactly once when the captured onPress fires', () => {
     const onToggleReady = jest.fn()
     render(<ReadyButton color='#0000ff' ready={false} onToggleReady={onToggleReady} />)

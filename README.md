@@ -148,7 +148,9 @@ corner of the screen.
   white in the theme's font, filled with the seat's color (its label in that color's own ink) once ready.
   Under `LetteringProvider` either look's label takes the game's `label` lettering (its font, weight,
   size, case and spacing), like the seat buttons beside it; an explicit `labelFontFamily` still wins
-  over the lettering's font, and the label keeps its own color.
+  over the lettering's font, and the label keeps its own color. `label` (0.47.0+) says something else in
+  place of READY? and READY ✓ (a button that says what it starts: NEW PUZZLE, CONTINUE), and is what a
+  screen reader hears; `accessibilityHint` says what the press does.
 - **`PlayerSetupPanel`**: one panel per player slot in a local-multiplayer loadout/lobby screen: one
   seat button, an optional caller-rendered `secondPicker` slot under it, and a `ReadyButton` for human
   seats. A human seat's button is `@tastic/profile`'s `ProfilePicker` and a non-human (CPU) seat's is

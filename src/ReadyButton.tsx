@@ -27,6 +27,11 @@ interface Props {
   surfaceColor?: string
   // Only read with `surfaceColor`: the not-ready label's white (dark) or black, as the seat buttons'.
   dark?: boolean
+  // In place of READY? (and READY ✓ once ready), for a button that says what it starts: AlphaTastic's NEW PUZZLE,
+  // or CONTINUE beside a NEW (Jay, 2026-12-16). It's also what a screen reader hears.
+  label?: string
+  // What the press does, for a screen reader ("Continues your puzzle").
+  accessibilityHint?: string
 }
 
 // The pill look's height and label: @tastic/profile's chip pill (a 32pt chip in 6pt of padding,
@@ -36,8 +41,8 @@ const PILL_HEIGHT = 44
 // Standalone toggle so it can render either embedded in a per-player panel or centered on its own
 // below a shared row - e.g. a vs-CPU mode with only one human player needs just one Ready toggle,
 // not one tucked under each slot.
-export function ReadyButton({ color, ready, onToggleReady, style, labelFontFamily, surfaceColor, dark = false }: Props) {
-  const label = ready ? 'READY ✓' : 'READY?'
+export function ReadyButton({ color, ready, onToggleReady, style, labelFontFamily, surfaceColor, dark = false, label: labelText, accessibilityHint }: Props) {
+  const label = labelText ?? (ready ? 'READY ✓' : 'READY?')
   // A game's label lettering (AlphaTastic's sketch capitals, 2026-11-25) over each look's own type, as on the seat
   // buttons beside it (@tastic/profile's pills). An explicit labelFontFamily still wins over its font, and the label's
   // color (the seat's, or the fill's own ink) over any color in it.
@@ -48,7 +53,7 @@ export function ReadyButton({ color, ready, onToggleReady, style, labelFontFamil
     const pillStyle = [styles.pill, { backgroundColor: ready ? color : surfaceColor }, style]
     const pillLabelColor = ready ? getTintTextColor(color, color, 1) : dark ? '#FFFFFF' : '#000000'
     return (
-      <TouchableRipple onPress={onToggleReady} borderless style={pillStyle} accessibilityRole='button' accessibilityLabel={label}>
+      <TouchableRipple onPress={onToggleReady} borderless style={pillStyle} accessibilityRole='button' accessibilityLabel={label} accessibilityHint={accessibilityHint}>
         <Text style={[styles.pillLabel, lettering, fontOverride, { color: pillLabelColor }]}>{label}</Text>
       </TouchableRipple>
     )
@@ -59,7 +64,7 @@ export function ReadyButton({ color, ready, onToggleReady, style, labelFontFamil
   const labelColorStyle = { color: ready ? '#000000' : color }
 
   return (
-    <TouchableRipple onPress={onToggleReady} borderless style={readyButtonStyle}>
+    <TouchableRipple onPress={onToggleReady} borderless style={readyButtonStyle} accessibilityRole='button' accessibilityLabel={label} accessibilityHint={accessibilityHint}>
       <Text variant='labelLarge' style={[labelTextStyle, lettering, fontOverride, labelColorStyle]}>
         {label}
       </Text>
