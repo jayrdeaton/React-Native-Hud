@@ -94,7 +94,7 @@
     "@infinitetoken/eslint-config": "^0.2.1",
     "@infinitetoken/jest-config": "^0.5.2",
     "@infinitetoken/tsconfig": "^0.7.0",
-    "@rific/auto-paper": "^0.15.1",
+    "@rific/auto-paper": "^0.16.0",
     "@rific/core": "^0.5.0",
     "@rific/feedback-press": "^0.15.0",
     "@rific/updater": "^0.9.2",
@@ -123,7 +123,7 @@
     "typescript": "^6.0.3"
   },
   "peerDependencies": {
-    "@rific/auto-paper": ">=0.13.0",
+    "@rific/auto-paper": ">=0.16.0",
     "@rific/core": ">=0.4.0",
     "@rific/feedback-press": ">=0.14.0",
     "@rific/updater": ">=0.4.0",

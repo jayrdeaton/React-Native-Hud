@@ -1,6 +1,6 @@
 import { AutoAppearancePicker, Dialog, FadingScrollView, useAutoPaperTheme, useBlurModule, useThemeSettings } from '@rific/auto-paper'
 import { useExpoKeepAwake, useKeepAwakeSettings } from '@rific/core'
-import { Button, SoundContext, TouchableRipple, useHapticSettings, useMusicSettings, useSoundSettings, useVibration } from '@rific/feedback-press'
+import { Button, SegmentedButtons, SoundContext, TouchableRipple, useHapticSettings, useMusicSettings, useSoundSettings, useVibration } from '@rific/feedback-press'
 import { useUpdater } from '@rific/updater'
 import { useIsTouchPrimaryDevice } from '@tastic/core'
 import { ReactNode, useContext, useState } from 'react'
@@ -393,7 +393,7 @@ export function BaseSettingsDialog({ visible, onDismiss, version, deferBottomEdg
                     <Text variant='labelMedium' style={[styles.sectionLabel, { color: colors.onSurfaceVariant }, lettering]}>
                       APPEARANCE
                     </Text>
-                    <AutoAppearancePicker showLabels={false} />
+                    <AutoAppearancePicker showLabels={false} segmentedButtons={SegmentedButtons} />
                     {/* Blur (Jay, 2026-10-15): one fleet-wide switch for auto-paper's own `blur` setting,
                     which every blur-capable surface follows on its own (this sheet, and the
                     OverlayCard behind ConfirmDialog, UpdateDialog and the guide). Off, or wherever

@@ -5,6 +5,7 @@ const stub = ({ children }: { children?: React.ReactNode }) => children ?? null
 export const TouchableRipple = jest.fn(stub)
 export const IconButton = jest.fn(() => null)
 export const Button = jest.fn(stub)
+export const SegmentedButtons = jest.fn(() => null)
 
 export const SoundContext = React.createContext({ selection: jest.fn(), notification: jest.fn() })
 

@@ -1,6 +1,6 @@
-import { Dialog, FadingScrollView, useBlurModule, useThemeSettings } from '@rific/auto-paper'
+import { AutoAppearancePicker, Dialog, FadingScrollView, useBlurModule, useThemeSettings } from '@rific/auto-paper'
 import { useExpoKeepAwake, useKeepAwakeSettings } from '@rific/core'
-import { Button, SoundContext, TouchableRipple, useHapticSettings, useMusicSettings, useSoundSettings } from '@rific/feedback-press'
+import { Button, SegmentedButtons, SoundContext, TouchableRipple, useHapticSettings, useMusicSettings, useSoundSettings } from '@rific/feedback-press'
 import { useUpdater } from '@rific/updater'
 import { useIsTouchPrimaryDevice } from '@tastic/core'
 import { act, render } from '@testing-library/react'
@@ -161,6 +161,13 @@ describe('BaseSettingsDialog', () => {
     expect(webRender.container.textContent).not.toContain('VERSION')
     expect(webRender.container.textContent).not.toContain('Check for Updates')
     webRender.unmount()
+  })
+
+  // Jay, 2026-12-16: every pressable through feedback-press, so it follows the Sound and Vibrate settings.
+  it("draws Appearance's segments with feedback-press's SegmentedButtons", () => {
+    const { unmount } = render(<BaseSettingsDialog {...baseProps} />)
+    expect((AutoAppearancePicker as jest.Mock).mock.lastCall?.[0]).toEqual(expect.objectContaining({ segmentedButtons: SegmentedButtons }))
+    unmount()
   })
 
   it('renders app-specific children between Appearance and Check for Updates', () => {

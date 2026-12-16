@@ -433,6 +433,11 @@ given, the shared rows get a GENERAL label under it (from 0.43.1, only when ther
 exactly as before. The shared rows that read their own state take explicit opt-outs instead:
 `hideSound`, `hideHaptics`, `hideAppearance` and `hideUpdateCheck` (all default `false`).
 
+Every press in the sheet goes through `@rific/feedback-press`, so it plays the press sound and haptic and
+follows the Sound and Vibrate settings: the rows, Done, and (0.46.0+) the Appearance picker's segments,
+feedback-press's `SegmentedButtons` handed to `@rific/auto-paper`'s picker (its `segmentedButtons`, which
+needs auto-paper 0.16.0 or later).
+
 The header is `DialogHeader`'s, the cog beside the title, on every screen (0.44.0+; it was the cog over a
 large title wherever there was room). The `compactHeader` prop (0.43.0) is gone: drop it.
 
