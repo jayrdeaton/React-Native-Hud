@@ -291,6 +291,29 @@ describe('BaseSettingsDialog', () => {
     unmount()
   })
 
+  it('omits the Rules row when onShowRules is not passed', () => {
+    const { container, unmount } = render(<BaseSettingsDialog {...baseProps} onShowHowToPlay={jest.fn()} />)
+
+    expect(container.textContent).not.toContain('Rules')
+    unmount()
+  })
+
+  it('shows a Rules row after How to Play that dismisses Settings first and then calls onShowRules', () => {
+    const calls: string[] = []
+    const onDismiss = jest.fn(() => calls.push('dismiss'))
+    const onShowRules = jest.fn(() => calls.push('rules'))
+    const { container, unmount } = render(<BaseSettingsDialog {...baseProps} onDismiss={onDismiss} onShowHowToPlay={jest.fn()} onShowRules={onShowRules} onShowProfiles={jest.fn()} />)
+
+    const text = container.textContent ?? ''
+    expect(text.indexOf('How to Play')).toBeLessThan(text.indexOf('Rules'))
+    expect(text.indexOf('Rules')).toBeLessThan(text.indexOf('Profiles'))
+    findRippleByLabel('Rules').onPress()
+
+    // The sheet opens once Settings is gone, as How to Play's cards do
+    expect(calls).toEqual(['dismiss', 'rules'])
+    unmount()
+  })
+
   it('omits the Profiles row when onShowProfiles is not passed', () => {
     const { container, unmount } = render(<BaseSettingsDialog {...baseProps} />)
 

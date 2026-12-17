@@ -67,6 +67,11 @@ export interface BaseSettingsDialogProps {
   // would be disruptive - e.g. over a live match). Called AFTER this dialog's own onDismiss, so the
   // two overlays never stack: wire it straight to @tastic/hud/guide's `useGuide().open`.
   onShowHowToPlay?: () => void
+  // Shows the game's rules sheet: a Rules row under How to Play, for a game whose full rules are a sheet of
+  // their own beside its quick intro (AlphaTastic's, CardTastic's). Omit it to hide the row. Called AFTER
+  // this dialog's own onDismiss, like onShowHowToPlay, so the sheet never opens over a still-visible
+  // Settings card (Jay, 2026-12-17: Home's rules buttons went, so a game's rules are found from its cog).
+  onShowRules?: () => void
   // Opens the game's Profiles screen (@tastic/profile's roster), so it's one tap from every screen
   // with a cog rather than only behind a seat picker's Manage row (Jay, 2026-11-20). Omit it to hide
   // the row: a game with no profiles, or over a match in play, as with How to Play. Called AFTER this
@@ -96,7 +101,7 @@ export interface BaseSettingsDialogProps {
 // is the seam for whatever isn't shared: a game with its own board/difficulty settings (or a stats
 // backup flow, or anything else genuinely specific to it) renders those below Appearance, not by
 // forking this component.
-export function BaseSettingsDialog({ visible, onDismiss, version, deferBottomEdgeGestures, onDeferBottomEdgeGestures, hideSound = false, hideHaptics = false, showMusic = false, hideAppearance = false, hideUpdateCheck = false, onUpdateError, onShowHowToPlay, onShowProfiles, profilesRow = DEFAULT_PROFILES_ROW, children, leading }: BaseSettingsDialogProps) {
+export function BaseSettingsDialog({ visible, onDismiss, version, deferBottomEdgeGestures, onDeferBottomEdgeGestures, hideSound = false, hideHaptics = false, showMusic = false, hideAppearance = false, hideUpdateCheck = false, onUpdateError, onShowHowToPlay, onShowRules, onShowProfiles, profilesRow = DEFAULT_PROFILES_ROW, children, leading }: BaseSettingsDialogProps) {
   const { colors } = useAutoPaperTheme()
   const { label: lettering } = useLettering()
   // The sheet lays out in a frame the window's size (below).
@@ -173,7 +178,7 @@ export function BaseSettingsDialog({ visible, onDismiss, version, deferBottomEdg
   // on the web, How Big?), the group isn't drawn: an empty one still took the 24pt gap between
   // sections, which stood between the header and APPEARANCE (Jay, 2026-12-03), and its GENERAL label
   // stood over nothing.
-  const hasToggles = showEdgeGuard || showKeepAwake || showSound || showMusic || showHaptics || onShowHowToPlay !== undefined || onShowProfiles !== undefined
+  const hasToggles = showEdgeGuard || showKeepAwake || showSound || showMusic || showHaptics || onShowHowToPlay !== undefined || onShowRules !== undefined || onShowProfiles !== undefined
 
   // The whole output goes through one Portal to the root, into a pass-through ScreenFrame with its own
   // Portal.Host, and the Dialog and the two ConfirmDialogs below portal into THAT host, so the sheet
@@ -353,6 +358,31 @@ export function BaseSettingsDialog({ visible, onDismiss, version, deferBottomEdg
                             </Text>
                             <Text variant='bodySmall' numberOfLines={1} style={{ color: colors.onSurfaceVariant }}>
                               Replay quick intro
+                            </Text>
+                          </View>
+                        </View>
+                      </TouchableRipple>
+                    )}
+
+                    {/* The game's full rules, beside its quick intro: a navigation row like How to Play, closing
+                  this dialog before the sheet opens. */}
+                    {onShowRules && (
+                      <TouchableRipple
+                        onPress={() => {
+                          onDismiss()
+                          onShowRules()
+                        }}
+                        style={styles.toggleButton}
+                        accessibilityLabel='Rules'
+                      >
+                        <View style={styles.toggleContent}>
+                          <SettingIcon source='information-outline' color={colors.secondary} containerColor={colors.secondaryContainer} />
+                          <View style={styles.flexShrink}>
+                            <Text variant='bodyLarge' style={{ color: colors.onSurface }}>
+                              Rules
+                            </Text>
+                            <Text variant='bodySmall' numberOfLines={1} style={{ color: colors.onSurfaceVariant }}>
+                              Every rule of the game
                             </Text>
                           </View>
                         </View>

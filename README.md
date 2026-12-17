@@ -443,6 +443,11 @@ needs auto-paper 0.16.0 or later).
 The header is `DialogHeader`'s, the cog beside the title, on every screen (0.44.0+; it was the cog over a
 large title wherever there was room). The `compactHeader` prop (0.43.0) is gone: drop it.
 
+A game whose full rules are a sheet of their own passes `onShowRules` (0.48.0+), which adds a Rules row
+("Every rule of the game") under How to Play. Like `onShowHowToPlay`, it's called after Settings closes;
+wire it to open the sheet. `@tastic/shell` passes it in a loadout and over a match for a game with a
+`Rules` sheet.
+
 A game with player profiles passes `onShowProfiles` (0.36.0+), which adds a Profiles row ("Add or edit
 players") under How to Play, so the roster is one tap from every cog instead of only behind a seat
 picker's Manage row. Like `onShowHowToPlay`, it's called after Settings closes, and it's wired to the
