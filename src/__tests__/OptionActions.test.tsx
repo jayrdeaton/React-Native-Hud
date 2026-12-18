@@ -58,6 +58,12 @@ describe('OptionActions', () => {
     expect(props(iconButton)[1]).toMatchObject({ icon: 'crosshairs-gps', accessibilityLabel: 'Pick the map around you' })
   })
 
+  it('dims the second button where it would change nothing', () => {
+    render(<OptionActions compact={false} onRandomize={jest.fn()} onReset={jest.fn()} color='#123456' reset={{ label: 'Near Me', icon: 'crosshairs-gps', accessibilityLabel: 'Pick the map around you', disabled: true }} />)
+    expect(props(button)[0].disabled).toBeFalsy()
+    expect(props(button)[1].disabled).toBe(true)
+  })
+
   it("takes the enclosing group's form when given none, and dials outside one", () => {
     render(
       <OptionGroup compact={false}>

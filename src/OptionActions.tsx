@@ -13,8 +13,9 @@ export interface OptionActionsProps {
   compact?: boolean
   // The second button as something other than Reset (unreleased): its label, icon and screen-reader label, for a game
   // whose options have a better place to go back to than their defaults (AtlasTastic's Near Me, the board around you;
-  // Jay, 2026-12-18: "The reset button here is kind of unnecessary").
-  reset?: { label: string; icon: string; accessibilityLabel: string }
+  // Jay, 2026-12-18: "The reset button here is kind of unnecessary"). `disabled` dims it where it would change nothing
+  // (Near Me on the board around you).
+  reset?: { label: string; icon: string; accessibilityLabel: string; disabled?: boolean }
 }
 
 // A game's two quick actions on its loadout options, Randomize and Reset. Beside the dials (two or more
@@ -27,7 +28,7 @@ export function OptionActions({ onRandomize, onReset, color, compact, reset = RE
     return (
       <View style={styles.icons}>
         <IconButton icon='dice-multiple' iconColor={color} size={18} onPress={onRandomize} accessibilityLabel='Randomize match settings' />
-        <IconButton icon={reset.icon} iconColor={color} size={18} onPress={onReset} accessibilityLabel={reset.accessibilityLabel} />
+        <IconButton icon={reset.icon} iconColor={color} size={18} onPress={onReset} disabled={reset.disabled} accessibilityLabel={reset.accessibilityLabel} />
       </View>
     )
   }
@@ -36,7 +37,7 @@ export function OptionActions({ onRandomize, onReset, color, compact, reset = RE
       <Button mode='text' compact icon='dice-multiple' textColor={color} onPress={onRandomize} accessibilityLabel='Randomize match settings'>
         Randomize
       </Button>
-      <Button mode='text' compact icon={reset.icon} textColor={color} onPress={onReset} accessibilityLabel={reset.accessibilityLabel}>
+      <Button mode='text' compact icon={reset.icon} textColor={color} onPress={onReset} disabled={reset.disabled} accessibilityLabel={reset.accessibilityLabel}>
         {reset.label}
       </Button>
     </View>
