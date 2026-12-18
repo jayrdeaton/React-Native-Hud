@@ -135,6 +135,10 @@ interface Props {
   // dropdown with multiple sections, where picking one value while another's still being decided
   // shouldn't snap the whole thing shut; press-away (or the trigger itself) closes it instead.
   autoDismiss?: boolean
+  // A setting that doesn't apply just now, kept in its place but dimmed and not opening: the rows around it stay where
+  // they are as it comes and goes (AtlasTastic's Region row, on a map with no regions; Jay, 2026-12-18: "I don't like
+  // ui snapping in and out"). Its row or dial still shows its pick.
+  disabled?: boolean
   // Defaults to the system monospace font - pass your own game's registered font to match its UI.
   labelFontFamily?: string
   allClearLabels?: { all: string; clear: string }
@@ -317,17 +321,17 @@ function MenuPopover({ open, menu, align: forcedAlign, title, sections, look, tr
 }
 
 // The compact form: a round trigger with a gauge ring, its menu holding every section.
-function Dial({ id, host, icon, accessibilityLabel, title, staticIcon = false, sections, align, alignOverride, autoDismiss = true, ...lookProps }: ResolvedProps) {
+function Dial({ id, host, icon, accessibilityLabel, title, staticIcon = false, sections, align, alignOverride, autoDismiss = true, disabled = false, ...lookProps }: ResolvedProps) {
   const look = useMenuLook(lookProps)
   const open = host.openId === id
   const { triggerRef, ...menu } = useMenu(open, title, sections, alignOverride)
   const trigger = triggerFace(sections, icon, staticIcon, look)
 
   return (
-    <View style={[styles.anchor, open && styles.anchorOpen]}>
+    <View style={[styles.anchor, open && styles.anchorOpen, disabled && styles.disabled]}>
       <View ref={triggerRef} collapsable={false} style={styles.triggerBox}>
         <TriggerGaugeHost segments={trigger.segments} litIndices={trigger.lit} size={TRIGGER_SIZE} accentColor={look.accentColor} mutedColor={look.mutedColor} />
-        <IconButton icon={trigger.icon} iconColor={trigger.iconColor} size={trigger.iconSize} accessibilityLabel={accessibilityLabel} onPress={() => host.toggle(id)} />
+        <IconButton icon={trigger.icon} iconColor={trigger.iconColor} size={trigger.iconSize} accessibilityLabel={accessibilityLabel} disabled={disabled} onPress={() => host.toggle(id)} />
       </View>
       <MenuPopover open={open} menu={menu} align={align} title={title} sections={sections} look={look} triggerSize={TRIGGER_SIZE} onPicked={() => autoDismiss && host.close()} />
     </View>
@@ -392,18 +396,18 @@ const isToggle = (section: MenuSection): section is MultiSelectSection<string | 
 // row per dial, never split by section: "The whole point is to make the next screen more intuitive.
 // Breaking them up confuses that issue" (Jay, the same day, of Box Hockey's Board with its Rink and its
 // Match rules). A dial of a single on/off option is the Settings sheet's toggle row (Keep Awake's).
-function SectionRows({ id, host, icon, accessibilityLabel, title, staticIcon = false, sections, autoDismiss = true, ...lookProps }: ResolvedProps) {
+function SectionRows({ id, host, icon, accessibilityLabel, title, staticIcon = false, sections, autoDismiss = true, disabled = false, ...lookProps }: ResolvedProps) {
   const look = useMenuLook(lookProps)
   const [first] = sections
   if (sections.length === 1 && isToggle(first)) return <ToggleRow section={first} icon={icon} />
-  return <SectionRow id={id} host={host} name={title ?? accessibilityLabel} icon={icon} staticIcon={staticIcon} sections={sections} autoDismiss={autoDismiss} look={look} />
+  return <SectionRow id={id} host={host} name={title ?? accessibilityLabel} icon={icon} staticIcon={staticIcon} sections={sections} autoDismiss={autoDismiss} disabled={disabled} look={look} />
 }
 
 // A dial's row: tapping it opens the dial's menu, under the dial's own id. It leads with the dial's face
 // (triggerFace), not pressable apart from the row, and closes on a pick as the dial does (autoDismiss).
 // The pick sits beside the chevron (rowValue), what else the dial holds under the name (rowCaption),
 // and the menu hangs from the chevron's end of the row, so its caret points there.
-function SectionRow({ id, host, name, icon, staticIcon, sections, autoDismiss, look }: { id: string; host: PopoverHost; name: string; icon: string; staticIcon: boolean; sections: MenuSection[]; autoDismiss: boolean; look: MenuLook }) {
+function SectionRow({ id, host, name, icon, staticIcon, sections, autoDismiss, disabled, look }: { id: string; host: PopoverHost; name: string; icon: string; staticIcon: boolean; sections: MenuSection[]; autoDismiss: boolean; disabled: boolean; look: MenuLook }) {
   const { colors } = useAutoPaperTheme()
   const face = triggerFace(sections, icon, staticIcon, look)
   const open = host.openId === id
@@ -412,8 +416,8 @@ function SectionRow({ id, host, name, icon, staticIcon, sections, autoDismiss, l
   const [rowHeight, setRowHeight] = useState(ROW_MIN_HEIGHT)
   const value = rowValue(sections, look.allClearLabels)
   return (
-    <View style={[styles.row, open && styles.rowOpen]} onLayout={(event) => setRowHeight(event.nativeEvent.layout.height)}>
-      <TouchableRipple onPress={() => host.toggle(id)} style={styles.rowPress} accessibilityRole='button' accessibilityLabel={`${name}: ${value}`}>
+    <View style={[styles.row, open && styles.rowOpen, disabled && styles.disabled]} onLayout={(event) => setRowHeight(event.nativeEvent.layout.height)}>
+      <TouchableRipple disabled={disabled} onPress={() => host.toggle(id)} style={styles.rowPress} accessibilityRole='button' accessibilityState={{ disabled }} accessibilityLabel={`${name}: ${value}`}>
         <View style={styles.rowContent}>
           <View style={styles.triggerBox}>
             <TriggerGaugeHost segments={face.segments} litIndices={face.lit} size={TRIGGER_SIZE} accentColor={look.accentColor} mutedColor={look.mutedColor} />
@@ -641,6 +645,10 @@ const styles = StyleSheet.create({
   // Elevating the anchor itself, only while its popover is open, fixes that at the right level.
   anchorOpen: {
     zIndex: 100
+  },
+  // Paper's disabled strength.
+  disabled: {
+    opacity: 0.38
   },
   divider: {
     height: StyleSheet.hairlineWidth,

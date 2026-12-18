@@ -127,6 +127,17 @@ describe('SectionedDropdown as a list (OptionGroup, not compact)', () => {
     expect(badges()).toEqual([])
   })
 
+  // Jay, 2026-12-18: a setting that doesn't apply just now keeps its row, so nothing under it moves.
+  it('keeps a disabled row in place, dimmed and not opening', async () => {
+    render(<List hostBoxRef={{ current: null }}>{(host) => <SectionedDropdown id='score' host={host} icon='flag-checkered' accessibilityLabel='Score to win' disabled sections={[matchRules()[0]]} {...look} />}</List>)
+    await settle()
+
+    const ripple = rowRipple('Score to win: First to 5')
+    expect(ripple.disabled).toBe(true)
+    expect(ripple.accessibilityState).toEqual({ disabled: true })
+    expect(texts()).toEqual(expect.arrayContaining(['Score to win', 'First to 5']))
+  })
+
   // Jay, 2026-12-12, "the padding here is not the same": the Players button beside these rows reads this gap from hud
   it('sets the dial DIAL_LABEL_GAP from the label, the gap a control beside the rows can read', async () => {
     render(<List hostBoxRef={{ current: null }}>{(host) => <SectionedDropdown id='score' host={host} icon='flag-checkered' accessibilityLabel='Score to win' sections={[matchRules()[0]]} {...look} />}</List>)

@@ -49,6 +49,15 @@ describe('OptionActions', () => {
     expect(onReset).toHaveBeenCalledTimes(1)
   })
 
+  // AtlasTastic's Near Me in Reset's place (Jay, 2026-12-18).
+  it('draws the second button as a game names it, in either form', () => {
+    const nearMe = { label: 'Near Me', icon: 'crosshairs-gps', accessibilityLabel: 'Pick the map around you' }
+    render(<OptionActions compact={false} onRandomize={jest.fn()} onReset={jest.fn()} color='#123456' reset={nearMe} />)
+    expect(props(button)[1]).toMatchObject({ icon: 'crosshairs-gps', children: 'Near Me', accessibilityLabel: 'Pick the map around you' })
+    render(<OptionActions compact onRandomize={jest.fn()} onReset={jest.fn()} color='#123456' reset={nearMe} />)
+    expect(props(iconButton)[1]).toMatchObject({ icon: 'crosshairs-gps', accessibilityLabel: 'Pick the map around you' })
+  })
+
   it("takes the enclosing group's form when given none, and dials outside one", () => {
     render(
       <OptionGroup compact={false}>

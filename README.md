@@ -69,7 +69,8 @@ corner of the screen.
   setting whose options' icons another trigger in the row shares (Air Hockey's puck size and paddle
   size). `ControlSchemePicker` takes `title` too ('Control scheme' unless given). A single-select
   section's `takenValue`, or `takenValues` for several other seats' (0.42.0+), keeps those options in the
-  menu, disabled; `ControlSchemePicker` takes both. The menu is one width whatever its options say, so it never
+  menu, disabled; `ControlSchemePicker` takes both. `disabled` (unreleased) keeps a whole row or dial in its place,
+  dimmed and not opening, for a setting that doesn't apply just now, so the rows around it don't move. The menu is one width whatever its options say, so it never
   scrolls sideways. A long menu never runs into the safe area (0.44.0+): it opens below or above its
   trigger where the whole of it fits, else beside the trigger (to the left or right, whichever has
   room), else in the most room there is, scrolling its rows under a title that stays put. It's placed
@@ -117,6 +118,8 @@ corner of the screen.
   the dials (`dice-multiple`, `restore`) and labeled text buttons ("Randomize", "Reset") over the list,
   from `compact` or the enclosing `OptionGroup`. A game draws it above its group, so it passes the
   loadout's `compact`: `<OptionActions compact={compact} onRandomize={onRandomize} onReset={onReset} color={fg} />`.
+  `reset` (unreleased), `{ label, icon, accessibilityLabel }`, draws the second button as something other than Reset,
+  for a game with a better place to go back to than its defaults (AtlasTastic's Near Me).
   2 Player's `SharedActionBand` keeps its own icons. Also in `./lobby`, with `OptionGroup`.
 - **`PopoverBoundsProvider`** (0.44.0+, also in `@tastic/hud/chrome`): hand it a ref to a View (the one
   round a scroll view) and every popover placed inside it with no `bounds` of its own
