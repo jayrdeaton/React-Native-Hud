@@ -524,8 +524,8 @@ function GameOverCard({ onRestart, onQuit }: { onRestart: () => void; onQuit: ()
   ```
 - **A game can letter the fleet's titles and labels** with `LetteringProvider` (`title`, `label`), set
   once at the app's root (`@tastic/shell` mounts it from a pack's `titleStyle` and `labelStyle`).
-  `title` is laid over `BaseStatsScreen`'s title and each how-to-play card's title (the card keeps its own
-  text color); `label` over the small capital headings
+  `title` is laid over `BaseStatsScreen`'s title (a how-to-play card's title keeps Paper's font, to be read
+  easily); `label` over the small capital headings
   (`StatSection`'s label and caption, `AchievementCatalogSection`'s, the Settings sheet's sections),
   `ReadyButton`'s READY? and `@tastic/profile`'s picker pills. Without it nothing changes; `useLettering()` reads it. Exported from
   the main entry, `./chrome` and `./guide`. Dialog titles take `DialogHeaderStyleProvider`'s `titleStyle`.
@@ -914,12 +914,9 @@ const { open } = useGuide()
   `SeatDevicesHint` (its desktop counterpart: a keyboard and/or mouse, each in the color of the seat
   using it). All take their colors from the theme by default. Give every
   card an illustration: the pager sizes all pages to the tallest, so a card without one leaves a gap.
-- **Card titles take the game's title lettering.** Under `LetteringProvider` (`@tastic/shell` mounts it from a
-  pack's `titleStyle`), each card's title is drawn in its `title` over the card's own `headlineSmall` bold, so
-  it reads in the same face as the dialog's header (`DialogHeaderStyleProvider`'s `titleStyle`). The
-  lettering's font, weight, case and spacing win; the card's text color always stays. A wider face wraps
-  more titles to two lines on a phone held upright, and the card grows to fit. Without the provider the
-  titles are as before.
+- **The cards are in Paper's font.** The dialog's own title takes the game's title font
+  (`DialogHeaderStyleProvider`'s `titleStyle`); each card's title and body don't, whatever a
+  `LetteringProvider` sets, since they're there to be read.
 - **Card titles are smaller on a short screen.** When `compact`, each card's title is 20pt on a 26pt line
   (24 on 32 otherwise, the compact header's own size), lettered or not, so a long one stays on one line
   where a second line would scroll the body out of view.

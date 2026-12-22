@@ -6,7 +6,6 @@ import { Portal, Text } from 'react-native-paper'
 import { useReducedMotion } from 'react-native-reanimated'
 
 import { DialogHeader, isCompactDialogHeight } from '../DialogHeader'
-import { useLettering } from '../Lettering'
 import { overlayActionStyles } from '../overlayCard'
 import { OverlayBackdrop, OverlayCard, useOverlayCardColors } from '../OverlaySurface'
 import { SecondaryButton } from '../SecondaryButton'
@@ -75,9 +74,6 @@ function HowToPlayCard({ steps, onFinish, onSkip, title = 'How to Play', icon = 
   }, [onSkip])
 
   const { fg, fgMuted } = useOverlayCardColors()
-  // A game's title lettering (LetteringProvider's `title`), so each card's title reads in the same face as the dialog's own header
-  // (DialogHeaderStyleProvider's titleStyle) instead of Paper's.
-  const { title: lettering } = useLettering()
   const { width: cardWidth, pageWidth, maxHeight, artHeight, compact } = getGuideCardSize(windowWidth, windowHeight)
   const isFirst = index === 0
   const isLast = index === steps.length - 1
@@ -132,10 +128,11 @@ function HowToPlayCard({ steps, onFinish, onSkip, title = 'How to Play', icon = 
             {steps.map((step, i) => (
               <ScrollView key={i} nestedScrollEnabled showsVerticalScrollIndicator={false} style={{ width: pageWidth }} contentContainerStyle={[styles.page, compact && styles.pageCompact]}>
                 {step.art !== undefined && <View style={[styles.art, { height: artHeight, backgroundColor: artBackground }]}>{step.art}</View>}
-                {/* The lettering over the title's own type (its font, weight, case, spacing win over headlineSmall bold), and the
-                card's text color over the lettering, as the header's accent wins over a color in its titleStyle. Smaller on a
-                short screen (titleCompact). */}
-                <Text variant='headlineSmall' style={[styles.title, compact && styles.titleCompact, lettering, { color: fg }]}>
+                {/* In Paper's own font whatever the game's title lettering: only the dialog's title takes that (DialogHeader), and
+                what a card says is there to be read (Jay, 2026-12-21, on AtlasTastic's cards: "the custom fonts would be the
+                titles, like How to Play... Whereas the actual text meant to be easy to read would stay the default"). Smaller on
+                a short screen (titleCompact). */}
+                <Text variant='headlineSmall' style={[styles.title, compact && styles.titleCompact, { color: fg }]}>
                   {step.title}
                 </Text>
                 <Text variant='bodyMedium' style={[styles.body, { color: fg }]}>

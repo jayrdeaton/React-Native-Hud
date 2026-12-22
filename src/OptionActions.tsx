@@ -11,7 +11,7 @@ export interface OptionActionsProps {
   // Icons alone (true) or labeled buttons (false); unset, the enclosing OptionGroup's form (dials
   // outside one). A game draws these above its OptionGroup, so it passes the loadout's `compact`.
   compact?: boolean
-  // The second button as something other than Reset (unreleased): its label, icon and screen-reader label, for a game
+  // The second button as something other than Reset (0.49.0+): its label, icon and screen-reader label, for a game
   // whose options have a better place to go back to than their defaults (AtlasTastic's Near Me, the board around you;
   // Jay, 2026-12-18: "The reset button here is kind of unnecessary"). `disabled` dims it where it would change nothing
   // (Near Me on the board around you).
