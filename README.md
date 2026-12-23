@@ -529,6 +529,23 @@ function GameOverCard({ onRestart, onQuit }: { onRestart: () => void; onQuit: ()
   (`StatSection`'s label and caption, `AchievementCatalogSection`'s, the Settings sheet's sections),
   `ReadyButton`'s READY? and `@tastic/profile`'s picker pills. Without it nothing changes; `useLettering()` reads it. Exported from
   the main entry, `./chrome` and `./guide`. Dialog titles take `DialogHeaderStyleProvider`'s `titleStyle`.
+- **A game can make its dialogs of something of its own** (0.51.0+) with `DialogSurfaceProvider` (`surface`, a
+  component taking `radius`), set once at the app's root, above its Paper provider (`@tastic/shell` mounts
+  it from a pack's `DialogSurface`): a wooden frame round plain paper, say. It's drawn in place of the
+  theme's surface on every `OverlayCard` (so `ConfirmDialog`, the how-to-play cards and an app's own cards)
+  and the Settings sheet, filling the card behind everything on it and clipped to its corners (`radius`).
+  It takes no touches and changes no layout: a frame goes in the 24pt a card keeps clear round its edge. A
+  card with one never blurs what's behind it, so paint all of it. Without it nothing changes.
+  The provider is exported from the main entry, `./chrome` and `./guide`;
+  `useDialogSurface()`, which reads it, from the first two.
+
+  ```tsx
+  import { DialogSurfaceProvider, type DialogSurfaceProps } from '@tastic/hud'
+
+  const Framed = ({ radius }: DialogSurfaceProps) => <View style={{ flex: 1, borderWidth: 10, borderColor: '#5B3B22', borderRadius: radius, backgroundColor: '#F4E8D3' }} />
+
+  <DialogSurfaceProvider surface={Framed}>{/* the rest of the app */}</DialogSurfaceProvider>
+  ```
 - **The secondary action is `SecondaryButton`.** Cancel, Skip, Back, a result card's Quit: outlined,
   labeled in the card's text color (`fg`) instead of Paper's default (the theme's primary), and sized
   as one of the action row's buttons. It takes no theme or seat color, so the contained primary beside
@@ -946,7 +963,7 @@ their props types:
   `AchievementCatalogSection`, `ActivityStatSection`, `useWellColors`, `WELL_SHADOW`, `WellBackground`,
   `useFrostedWells` (0.32.0+)
 - Chrome: `CornerActionButtons`, `ContentGutter`, `StaggeredWord`, `getStaggeredWordDuration`
-- Overlay cards: `OverlayCard`, `OverlayBackdrop`, `useOverlayCardColors`, `SecondaryButton`, `DialogHeader`, `DialogHeaderStyleProvider`, `useDialogHeaderStyle`, `useCompactDialog`, `isCompactDialogHeight`, `COMPACT_DIALOG_HEIGHT`
+- Overlay cards: `OverlayCard`, `OverlayBackdrop`, `useOverlayCardColors`, `SecondaryButton`, `DialogHeader`, `DialogHeaderStyleProvider`, `useDialogHeaderStyle`, `DialogSurfaceProvider`, `useDialogSurface`, `useCompactDialog`, `isCompactDialogHeight`, `COMPACT_DIALOG_HEIGHT`
 - Popovers (0.23.0+): `PopoverBody`, `PressAwayOverlay`, `usePopoverHost` (and its `PopoverHost` type),
   `useAutoAlign` (and its `AlignResult`, `PopoverAlign` and `PopoverVerticalAlign` types; `PopoverSide` and `PlacementOptions` 0.44.0+), `InlineColorPicker`, `getInlineColorPickerContentSize`
 - Style tokens: `overlayStyles`, `overlayActionStyles`, `MONO_FONT`

@@ -3,6 +3,7 @@ import { render } from '@testing-library/react'
 import { StyleSheet } from 'react-native'
 
 import { mockViewRender } from '../__mocks__/react-native'
+import { DialogSurfaceProvider } from '../DialogSurface'
 import { overlayStyles } from '../overlayCard'
 import { OverlayBackdrop, OverlayCard, useOverlayCardColors } from '../OverlaySurface'
 
@@ -105,6 +106,25 @@ describe('OverlayCard', () => {
     const { unmount } = render(<OverlayCard testID='clipped' />)
 
     expect(lastStyleOf((props) => props.testID === 'clipped')).toContainEqual({ overflow: 'hidden' })
+    unmount()
+  })
+
+  // TiltTastic's wooden frame (2026-12-23).
+  it("draws a game's own surface behind its contents, at its corner radius, with no blur under it", () => {
+    const Wood = jest.fn((_props: { radius: number }) => <>wood </>)
+    const { container, unmount } = render(
+      <DialogSurfaceProvider surface={Wood}>
+        <OverlayCard>
+          <>card body</>
+        </OverlayCard>
+      </DialogSurfaceProvider>
+    )
+
+    expect(container.textContent).toBe('wood card body')
+    expect(Wood.mock.lastCall![0]).toEqual({ radius: 28 })
+    const calls = (BlurView as unknown as jest.Mock).mock.calls
+    expect(calls[calls.length - 1][0]).toMatchObject({ blur: false })
+    expect(mockViewRender.mock.calls.some(([props]) => props.pointerEvents === 'none' && props.style === StyleSheet.absoluteFill)).toBe(true)
     unmount()
   })
 })

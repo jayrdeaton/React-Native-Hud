@@ -2,6 +2,7 @@ import { BlurView, useAutoPaperTheme, useBlur } from '@rific/auto-paper'
 import { type ReactNode } from 'react'
 import { type LayoutChangeEvent, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native'
 
+import { DialogSurfaceLayer, useDialogSurface } from './DialogSurface'
 import { overlayStyles } from './overlayCard'
 
 export interface OverlayCardThemeColors {
@@ -55,11 +56,15 @@ export interface OverlayCardProps {
 // BlurView itself only follows its `blur` prop (on by default), so the setting is read here with
 // useBlur(), the same way auto-paper's own Dialog and Menu read it.
 // overflow: hidden keeps a native blur inside the card's rounded corners.
+// A game with a dialog surface of its own (DialogSurface.tsx) has that in place of the theme's, with no blur under it.
 export function OverlayCard({ children, style, ...rest }: OverlayCardProps) {
   const { isV3, roundness } = useAutoPaperTheme()
   const blur = useBlur()
+  const ownSurface = useDialogSurface() !== undefined
+  const borderRadius = (isV3 ? 7 : 1) * roundness
   return (
-    <BlurView blur={blur} style={[overlayStyles.card, styles.card, { borderRadius: (isV3 ? 7 : 1) * roundness }, style]} {...rest}>
+    <BlurView blur={blur && !ownSurface} style={[overlayStyles.card, styles.card, { borderRadius }, style]} {...rest}>
+      <DialogSurfaceLayer radius={borderRadius} />
       {children}
     </BlurView>
   )

@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { ConfirmDialog } from './ConfirmDialog'
 import { DialogHeader } from './DialogHeader'
+import { DialogSurfaceLayer, useDialogSurface } from './DialogSurface'
 import { useLettering } from './Lettering'
 import { overlayActionStyles, overlayStyles } from './overlayCard'
 import { ScreenFrame } from './ScreenFrame'
@@ -102,7 +103,8 @@ export interface BaseSettingsDialogProps {
 // backup flow, or anything else genuinely specific to it) renders those below Appearance, not by
 // forking this component.
 export function BaseSettingsDialog({ visible, onDismiss, version, deferBottomEdgeGestures, onDeferBottomEdgeGestures, hideSound = false, hideHaptics = false, showMusic = false, hideAppearance = false, hideUpdateCheck = false, onUpdateError, onShowHowToPlay, onShowRules, onShowProfiles, profilesRow = DEFAULT_PROFILES_ROW, children, leading }: BaseSettingsDialogProps) {
-  const { colors } = useAutoPaperTheme()
+  const { colors, isV3, roundness } = useAutoPaperTheme()
+  const ownSurface = useDialogSurface() !== undefined
   const { label: lettering } = useLettering()
   // The sheet lays out in a frame the window's size (below).
   const window = useWindowDimensions()
@@ -190,7 +192,9 @@ export function BaseSettingsDialog({ visible, onDismiss, version, deferBottomEdg
   return (
     <Portal>
       <ScreenFrame portalHost passThrough>
-        <Dialog visible={visible} onDismiss={onDismiss} style={[styles.dialog, { width: sheetWidth }]}>
+        {/* A game's own dialog surface (DialogSurface.tsx) goes in first, behind the rows, as on every OverlayCard. */}
+        <Dialog visible={visible} onDismiss={onDismiss} blur={ownSurface ? false : undefined} style={[styles.dialog, { width: sheetWidth }]}>
+          <DialogSurfaceLayer radius={(isV3 ? 7 : 1) * roundness} />
           {/* react-native-paper's Dialog.ScrollArea has a fixed 24px marginBottom baked in (meant to
             reserve room for a Dialog.Actions row below it) - overridden to 0: the Done row below
             carries its own spacing. It is the sheet's first child, so it runs to the card's top edge. */}
