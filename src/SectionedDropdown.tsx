@@ -4,10 +4,12 @@ import { useState } from 'react'
 import { type LayoutChangeEvent, type StyleProp, StyleSheet, TextStyle, View } from 'react-native'
 import { Icon, Text } from 'react-native-paper'
 
+import { useDialFace } from './DialFace'
 import { DIAL_ICON_SIZE, DIAL_LABEL_GAP, DIAL_SIZE } from './dialMetrics'
 import { MONO_FONT } from './fonts'
 import { useLettering } from './Lettering'
 import type { MenuOption } from './menuOption'
+import { type MenuLook as MenuBox, MenuSurfaceFrame, useMenuLook as useMenuBox } from './MenuSurface'
 import { useOptionsCompact } from './OptionGroup'
 import { PopoverBody } from './PopoverBody'
 import { SettingIcon } from './SettingIcon'
@@ -173,9 +175,15 @@ type ResolvedProps = Omit<Props, 'compact' | 'title'> & { title: string | null }
 
 // The colors and type every menu and row of one dropdown share.
 interface MenuLook {
-  menuBg: string
-  menuBorderColor: string
+  // The menu's box and caret: the game's own surface, or black or white with a border (MenuSurface).
+  box: MenuBox
+  dividerColor: string
+  // The menu's unpicked rows and its titles: the game's surface's own, or mutedColor.
+  menuMuted: string
+  // The trigger's icon, and a multi-select one's while anything in it is on.
   fg: string
+  iconOnColor: string
+  dark: boolean
   accentColor: string
   onAccentColor: string
   mutedColor: string
@@ -184,22 +192,25 @@ interface MenuLook {
   allClearLabels: { all: string; clear: string }
 }
 
-function useMenuLook({ dark, accentColor, mutedColor, onAccentColor, labelFontFamily = MONO_FONT, allClearLabels = DEFAULT_ALL_CLEAR }: Pick<Props, 'dark' | 'accentColor' | 'mutedColor' | 'onAccentColor' | 'labelFontFamily' | 'allClearLabels'>): MenuLook {
-  const menuBg = dark ? '#000000' : '#FFFFFF'
+function useMenuLook({ dark, accentColor, mutedColor, onAccentColor, labelFontFamily, allClearLabels = DEFAULT_ALL_CLEAR }: Pick<Props, 'dark' | 'accentColor' | 'mutedColor' | 'onAccentColor' | 'labelFontFamily' | 'allClearLabels'>): MenuLook {
   // mutedColor is translucent (fine for the icon/text tints below, each a single paint), but the
   // caret is deliberately drawn overlapping the box's own top border (PopoverBody's CARET_DIP,
   // needed to avoid a subpixel seam between the two separately-drawn edges) - with a translucent
   // color that overlap double-blends into a visibly lighter patch, unlike every other (opaque-
   // bordered) popover in the app. Flattened once against this menu's own solid background so the
   // box border and caret ring paint identically instead of compounding.
-  const menuBorderColor = getBlendedColor(mutedColor, menuBg, 0.5)
-  const resolvedOnAccentColor = onAccentColor ?? getColorRoles(accentColor, menuBg).onColor
+  const borderColor = getBlendedColor(mutedColor, dark ? '#000000' : '#FFFFFF', 0.5)
+  const box = useMenuBox({ color: borderColor, dark, borderWidth: MENU_BORDER_WIDTH })
+  const menuMuted = box.muted ?? mutedColor
+  const resolvedOnAccentColor = onAccentColor ?? getColorRoles(accentColor, box.background).onColor
   // A bold, always-legible foreground - the trigger icon's job is category identity ("this is grid
   // size"), not state, so it stays as bold as any other icon on screen (a back arrow, a settings
-  // gear) instead of dimmed. State lives entirely in TriggerGaugeHost's ring around it.
-  const fg = dark ? '#FFFFFF' : '#000000'
+  // gear) instead of dimmed. State lives entirely in TriggerGaugeHost's ring around it. On a game's own
+  // dial it's the color that dial gives it.
+  const faceColor = useDialFace()?.iconColor
+  const fg = faceColor ?? (dark ? '#FFFFFF' : '#000000')
   const { label: lettering } = useLettering()
-  return { accentColor, allClearLabels, fg, labelFontFamily, lettering, menuBg, menuBorderColor, mutedColor, onAccentColor: resolvedOnAccentColor }
+  return { accentColor, allClearLabels, box, dark, dividerColor: getBlendedColor(menuMuted, box.background, 0.5), fg, iconOnColor: faceColor ?? accentColor, labelFontFamily: labelFontFamily ?? box.fontFamily ?? MONO_FONT, lettering, menuMuted, mutedColor, onAccentColor: resolvedOnAccentColor }
 }
 
 // Every row, plus a divider between sections, plus a footer row for whichever multi-select sections
@@ -269,53 +280,55 @@ function MenuPopover({ open, menu, align: forcedAlign, title, sections, look, tr
   // Slid only where the placement chose the alignment it's slid from.
   const shift = forcedAlign ? undefined : placement.shift
   // Unclamped while it's measured, so its onLayout is its whole height.
-  const menuStyle = { backgroundColor: look.menuBg, borderColor: look.menuBorderColor, maxHeight: measuring ? undefined : maxHeight }
-  const dividerStyle = { backgroundColor: look.menuBorderColor }
+  const heightStyle = { maxHeight: measuring ? undefined : maxHeight }
+  const dividerStyle = { backgroundColor: look.dividerColor }
   return (
     // Hidden until it's measured (its own height, then its placement), not just unmounted until
     // `open` - see useAutoAlign's own comment. Without it, the popover would paint for one frame at
     // whatever placement the *previous* open (or the initial center/below guess) left behind, then
     // visibly jump once this open's own measurement lands - most noticeable near a screen edge, where
     // the guess is furthest from correct.
-    <PopoverBody visible={open} hidden={measuring || !measured} align={align} verticalAlign={verticalAlign} side={side} sideOffset={sideOffset} shift={shift} caretColor={look.menuBg} caretBorderColor={look.menuBorderColor} caretBorderWidth={MENU_BORDER_WIDTH} triggerSize={triggerSize} triggerHeight={triggerHeight}>
+    <PopoverBody visible={open} hidden={measuring || !measured} align={align} verticalAlign={verticalAlign} side={side} sideOffset={sideOffset} shift={shift} {...look.box.caret} triggerSize={triggerSize} triggerHeight={triggerHeight}>
       {/* maxHeight is the room the placement found where the menu opens, inside the safe area. A
       menu that fits somewhere never reaches it; one taller than any room keeps its title and
       scrolls its rows (a short landscape screen, or a menu taller than the whole safe area). */}
-      <View style={[styles.menu, menuStyle]} onLayout={measuring ? onMeasure : undefined}>
-        {/* Over the rows, not among them, so a menu that has to scroll keeps saying what it picks. */}
-        {title ? (
-          <View style={styles.pinnedTitle}>
-            <MenuTitle title={title} color={look.mutedColor} fontFamily={look.labelFontFamily} lettering={look.lettering} />
-          </View>
-        ) : null}
-        <FadingScrollView style={styles.menuScroll} contentContainerStyle={[styles.menuContent, title ? styles.menuContentTitled : null]} showsVerticalScrollIndicator={false}>
-          {sections.map((section, sectionIndex) => (
-            <View key={section.id}>
-              {/* Every section after the first gets a rule above it - the divider belongs to the
-              boundary between sections, not to either section itself, so it's keyed off position
-              rather than each section carrying its own "divider below me" flag. */}
-              {sectionIndex > 0 && <View style={[styles.divider, dividerStyle]} />}
-              {section.title ? <MenuTitle title={section.title} color={look.mutedColor} fontFamily={look.labelFontFamily} lettering={look.lettering} /> : null}
-
-              {section.kind === 'single' ? (
-                <SingleSection
-                  section={section}
-                  accentColor={look.accentColor}
-                  onAccentColor={look.onAccentColor}
-                  mutedColor={look.mutedColor}
-                  labelFontFamily={look.labelFontFamily}
-                  onSelect={(value) => {
-                    section.onChange(value)
-                    onPicked()
-                  }}
-                />
-              ) : (
-                <MultiSection section={section} accentColor={look.accentColor} onAccentColor={look.onAccentColor} mutedColor={look.mutedColor} labelFontFamily={look.labelFontFamily} allClearLabels={look.allClearLabels} />
-              )}
+      <MenuSurfaceFrame color={look.accentColor} dark={look.dark}>
+        <View style={[styles.menu, look.box.boxStyle, heightStyle]} onLayout={measuring ? onMeasure : undefined}>
+          {/* Over the rows, not among them, so a menu that has to scroll keeps saying what it picks. */}
+          {title ? (
+            <View style={styles.pinnedTitle}>
+              <MenuTitle title={title} color={look.menuMuted} fontFamily={look.labelFontFamily} lettering={look.lettering} />
             </View>
-          ))}
-        </FadingScrollView>
-      </View>
+          ) : null}
+          <FadingScrollView style={styles.menuScroll} contentContainerStyle={[styles.menuContent, title ? styles.menuContentTitled : null]} showsVerticalScrollIndicator={false}>
+            {sections.map((section, sectionIndex) => (
+              <View key={section.id}>
+                {/* Every section after the first gets a rule above it - the divider belongs to the
+                boundary between sections, not to either section itself, so it's keyed off position
+                rather than each section carrying its own "divider below me" flag. */}
+                {sectionIndex > 0 && <View style={[styles.divider, dividerStyle]} />}
+                {section.title ? <MenuTitle title={section.title} color={look.menuMuted} fontFamily={look.labelFontFamily} lettering={look.lettering} /> : null}
+
+                {section.kind === 'single' ? (
+                  <SingleSection
+                    section={section}
+                    accentColor={look.accentColor}
+                    onAccentColor={look.onAccentColor}
+                    mutedColor={look.menuMuted}
+                    labelFontFamily={look.labelFontFamily}
+                    onSelect={(value) => {
+                      section.onChange(value)
+                      onPicked()
+                    }}
+                  />
+                ) : (
+                  <MultiSection section={section} accentColor={look.accentColor} onAccentColor={look.onAccentColor} mutedColor={look.menuMuted} labelFontFamily={look.labelFontFamily} allClearLabels={look.allClearLabels} />
+                )}
+              </View>
+            ))}
+          </FadingScrollView>
+        </View>
+      </MenuSurfaceFrame>
     </PopoverBody>
   )
 }
@@ -379,7 +392,7 @@ function triggerFace(sections: MenuSection[], icon: string, staticIcon: boolean,
     // can be fully off (nothing enabled), which is different information than *which* ones are on
     // (the gauge ring's job) - worth a real on/off read on the icon itself, especially once a section
     // like this gains a combined off/few/many dimension alongside its checkboxes.
-    iconColor: hasMultiSection ? (anyMultiSelected ? look.accentColor : look.fg) : look.fg,
+    iconColor: hasMultiSection ? (anyMultiSelected ? look.iconOnColor : look.fg) : look.fg,
     segments,
     lit
   }

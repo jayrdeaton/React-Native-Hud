@@ -546,6 +546,37 @@ function GameOverCard({ onRestart, onQuit }: { onRestart: () => void; onQuit: ()
 
   <DialogSurfaceProvider surface={Framed}>{/* the rest of the app */}</DialogSurfaceProvider>
   ```
+- **Its popover menus too** (0.52.0+) with `MenuSurfaceProvider` (`surface`, a `MenuSurface`: a module-level constant), set
+  in the same place (`@tastic/shell` mounts it from a pack's `menuSurface`): `SectionedDropdown`'s, `LabeledDropdown`'s,
+  `InlineColorPicker`'s and `@tastic/profile` 0.36.0's pickers'. `Surface` (`MenuSurfaceProps`: `radius`, `color`, the
+  seat's or the dial's accent, and `dark`) draws the whole box behind the rows, its shadow too, and isn't clipped;
+  `edgeWidth` keeps the rows clear of its edge in place of the border (5 at most, or a seat's color page loses a
+  column); `fontFamily?` is for a dial menu's rows and every menu's titles, in place of `MONO_FONT`; and `light` and `dark` are
+  `{ background, text, muted, edge }`, what's behind the words, the words, the fainter ones, and the caret's color. A
+  menu keeps its size, rows and place. Without it nothing changes: black or white with a border. A menu of your
+  own reads `useMenuLook({ color, dark, borderWidth })` for its box, words and caret, and goes in a `MenuSurfaceFrame`.
+- **And its settings dials** (0.52.0+) with `DialFaceProvider` (`face`, a `DialFace`, a module-level constant; a pack's
+  `dialFace` in `@tastic/shell`): `Face` (`DialFaceProps`: `segments`, `litIndices`, `size`, `accentColor`, `mutedColor`) is
+  drawn under a dial's icon in place of the gauge ring, on a dial and at the front of a list row, and `iconColor?` is the icon's
+  color on it. It may reach `DIAL_ARC_GAP + DIAL_LIT_WIDTH / 2` past the `size` box, as the ring does. With one, a dial
+  never loads Skia. `useDialFace()` reads it and `DialFaceLayer` draws it, for a dial of your own.
+  Both providers are exported from the main entry and `./chrome`.
+
+  ```tsx
+  import { type DialFace, DialFaceProvider, type MenuSurface, MenuSurfaceProvider } from '@tastic/hud'
+
+  const PAPER: MenuSurface = {
+    Surface: ({ radius, dark }) => <View style={{ flex: 1, borderWidth: 5, borderColor: '#96693F', borderRadius: radius, backgroundColor: dark ? '#35271D' : '#F4E8D3' }} />,
+    edgeWidth: 5,
+    light: { background: '#F4E8D3', text: '#332214', muted: '#664E38', edge: '#96693F' },
+    dark: { background: '#35271D', text: '#F5E8D4', muted: '#CDB899', edge: '#96693F' }
+  }
+  const KNOB: DialFace = { Face: ({ size }) => <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: '#6B4526' }} />, iconColor: '#FFF8EC' }
+
+  <MenuSurfaceProvider surface={PAPER}>
+    <DialFaceProvider face={KNOB}>{/* the rest of the app */}</DialFaceProvider>
+  </MenuSurfaceProvider>
+  ```
 - **The secondary action is `SecondaryButton`.** Cancel, Skip, Back, a result card's Quit: outlined,
   labeled in the card's text color (`fg`) instead of Paper's default (the theme's primary), and sized
   as one of the action row's buttons. It takes no theme or seat color, so the contained primary beside
@@ -966,6 +997,7 @@ their props types:
 - Overlay cards: `OverlayCard`, `OverlayBackdrop`, `useOverlayCardColors`, `SecondaryButton`, `DialogHeader`, `DialogHeaderStyleProvider`, `useDialogHeaderStyle`, `DialogSurfaceProvider`, `useDialogSurface`, `useCompactDialog`, `isCompactDialogHeight`, `COMPACT_DIALOG_HEIGHT`
 - Popovers (0.23.0+): `PopoverBody`, `PressAwayOverlay`, `usePopoverHost` (and its `PopoverHost` type),
   `useAutoAlign` (and its `AlignResult`, `PopoverAlign` and `PopoverVerticalAlign` types; `PopoverSide` and `PlacementOptions` 0.44.0+), `InlineColorPicker`, `getInlineColorPickerContentSize`
+- A game's own menus and dials (0.52.0+): `MenuSurfaceProvider`, `MenuSurfaceFrame`, `useMenuLook`, `DialFaceProvider`, `DialFaceLayer`, `useDialFace`
 - Style tokens: `overlayStyles`, `overlayActionStyles`, `MONO_FONT`
 
 The popovers are here for `@tastic/profile`: from 0.16 its `ProfilePicker`, `ProfilesScreen` and the rest

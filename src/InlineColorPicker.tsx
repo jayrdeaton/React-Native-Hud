@@ -6,6 +6,7 @@ import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { Icon, Text } from 'react-native-paper'
 
 import { MONO_FONT } from './fonts'
+import { MenuSurfaceFrame, useMenuLook } from './MenuSurface'
 import { PopoverBody } from './PopoverBody'
 import { AlignResult, useAutoAlign, type ViewInstance } from './useAutoAlign'
 import { PopoverHost } from './usePopoverHost'
@@ -143,21 +144,24 @@ function SwatchDrawing({ size, children }: { size: number; children: ReactNode }
 // picker would block the whole screen for one player while another can't touch their own panel at
 // the same time, which defeats the point of a split-screen lobby.
 export function InlineColorPicker({ id, host, value, onChange, previewValue, swatches = defaultColors, takenValue, takenValues, allowSwapTaken, dark, align: forcedAlign, alignOverride, icon = 'palette', tag, labelFontFamily = MONO_FONT, autoDismiss = true, columns, size = DEFAULT_SIZE, renderSwatch, bounds }: Props) {
-  const menuBg = dark ? '#000000' : '#FFFFFF'
   const { width: windowWidth } = useWindowDimensions()
-  const { width: swatchesWidth, height: swatchesHeight } = getInlineColorPickerContentSize(swatches.length, windowWidth, columns)
+  const { width: gridWidth, height: gridHeight } = getInlineColorPickerContentSize(swatches.length, windowWidth, columns)
+  const displayFor = previewValue ?? ((hex: string) => hex)
+  const displayValue = displayFor(value)
+  const { boxStyle, caret, edgeWidth } = useMenuLook({ color: displayValue, dark, borderWidth: SWATCHES_BORDER_WIDTH })
+  // The grid fits its box to the point, so a game's own surface with a wider edge than the border makes the box bigger.
+  const edgeRoom = 2 * (edgeWidth - SWATCHES_BORDER_WIDTH)
+  const swatchesWidth = gridWidth + edgeRoom
 
   const open = host.openId === id
   // Always called, even when alignOverride is supplied and this result goes unused - hooks can't be
   // called conditionally. See LabeledDropdown's identical comment for the same tradeoff.
-  const auto = useAutoAlign(open, swatchesWidth, swatchesHeight, bounds)
+  const auto = useAutoAlign(open, swatchesWidth, gridHeight + edgeRoom, bounds)
   const placement = alignOverride ?? auto
   const { maxHeight, measured, triggerRef, verticalAlign } = placement
   const align = forcedAlign ?? placement.align
   // Slid only where the placement chose the alignment it's slid from.
   const shift = forcedAlign ? undefined : placement.shift
-  const displayFor = previewValue ?? ((hex: string) => hex)
-  const displayValue = displayFor(value)
   const contrastColor = getContrastColor(displayValue)
   // An emoji glyph reads visually smaller than a bold letter at the same fontSize (the system emoji
   // font leaves more of its own em-box empty), so a plain-text ratio that looks right for an initial
@@ -187,49 +191,51 @@ export function InlineColorPicker({ id, host, value, onChange, previewValue, swa
       {/* Gated on `measured`, not just `open` - see useAutoAlign's own comment and
       SectionedDropdown's identical fix: without it, the popover mounts for one frame at a stale or
       guessed alignment and visibly jumps once this open's own measurement lands. */}
-      <PopoverBody visible={open && measured} align={align} verticalAlign={verticalAlign} shift={shift} caretColor={menuBg} caretBorderColor={displayValue} caretBorderWidth={SWATCHES_BORDER_WIDTH} triggerSize={size}>
+      <PopoverBody visible={open && measured} align={align} verticalAlign={verticalAlign} shift={shift} {...caret} triggerSize={size}>
         {/* Border matches this trigger's own current color (not a neutral gray) - two triggers can
         sit close together, so the popover needs a clear visual tie back to which one opened it,
         not just its screen position. maxHeight (see useAutoAlign) only actually clamps on a screen
         short enough that the full grid can't fit above or below the trigger either way - a short
         landscape screen with the trigger row near the top, same case SectionedDropdown's own
         ScrollView exists for. */}
-        <ScrollView style={[styles.swatches, { backgroundColor: menuBg, borderColor: displayValue, width: swatchesWidth, maxHeight }]} contentContainerStyle={styles.swatchesContent} showsVerticalScrollIndicator={false}>
-          {swatches.map((swatch) => {
-            const selected = swatch.value.toLowerCase() === value.toLowerCase()
-            const swatchColor = swatch.value.toLowerCase()
-            const taken = !selected && (takenValue?.toLowerCase() === swatchColor || takenValues?.some((color) => color.toLowerCase() === swatchColor))
-            const swappable = taken && allowSwapTaken
-            const swatchDisplay = displayFor(swatch.value)
-            const contrast = getContrastColor(swatchDisplay)
-            const drawnSize = selected ? SWATCH_SIZE - 2 * SWATCH_RING_WIDTH : SWATCH_SIZE
-            const drawing = renderSwatch?.(swatchDisplay, drawnSize, 'swatch') ?? null
-            const mark = selected ? <Icon source='check' size={16} color={contrast} /> : swappable ? <Icon source='swap-horizontal' size={16} color={contrast} /> : taken ? <Icon source='close' size={16} color={contrast} /> : <View />
-            return (
-              <TouchableRipple
-                key={swatch.value}
-                disabled={taken && !swappable}
-                onPress={() => {
-                  onChange(swatch.value)
-                  if (autoDismiss) host.close()
-                }}
-                borderless
-                style={[styles.swatch, drawing === null && { backgroundColor: swatchDisplay }, selected && styles.swatchSelected, taken && !swappable && styles.swatchTaken]}
-              >
-                {/* TouchableRipple takes one child, so a drawing and its mark share a face that fills
-                the circle inside the ring. */}
-                {drawing !== null ? (
-                  <View style={styles.swatchFace}>
-                    <SwatchDrawing size={drawnSize}>{drawing}</SwatchDrawing>
-                    {mark}
-                  </View>
-                ) : (
-                  mark
-                )}
-              </TouchableRipple>
-            )
-          })}
-        </ScrollView>
+        <MenuSurfaceFrame color={displayValue} dark={dark}>
+          <ScrollView style={[styles.swatches, boxStyle, { width: swatchesWidth, maxHeight }]} contentContainerStyle={styles.swatchesContent} showsVerticalScrollIndicator={false}>
+            {swatches.map((swatch) => {
+              const selected = swatch.value.toLowerCase() === value.toLowerCase()
+              const swatchColor = swatch.value.toLowerCase()
+              const taken = !selected && (takenValue?.toLowerCase() === swatchColor || takenValues?.some((color) => color.toLowerCase() === swatchColor))
+              const swappable = taken && allowSwapTaken
+              const swatchDisplay = displayFor(swatch.value)
+              const contrast = getContrastColor(swatchDisplay)
+              const drawnSize = selected ? SWATCH_SIZE - 2 * SWATCH_RING_WIDTH : SWATCH_SIZE
+              const drawing = renderSwatch?.(swatchDisplay, drawnSize, 'swatch') ?? null
+              const mark = selected ? <Icon source='check' size={16} color={contrast} /> : swappable ? <Icon source='swap-horizontal' size={16} color={contrast} /> : taken ? <Icon source='close' size={16} color={contrast} /> : <View />
+              return (
+                <TouchableRipple
+                  key={swatch.value}
+                  disabled={taken && !swappable}
+                  onPress={() => {
+                    onChange(swatch.value)
+                    if (autoDismiss) host.close()
+                  }}
+                  borderless
+                  style={[styles.swatch, drawing === null && { backgroundColor: swatchDisplay }, selected && styles.swatchSelected, taken && !swappable && styles.swatchTaken]}
+                >
+                  {/* TouchableRipple takes one child, so a drawing and its mark share a face that fills
+                  the circle inside the ring. */}
+                  {drawing !== null ? (
+                    <View style={styles.swatchFace}>
+                      <SwatchDrawing size={drawnSize}>{drawing}</SwatchDrawing>
+                      {mark}
+                    </View>
+                  ) : (
+                    mark
+                  )}
+                </TouchableRipple>
+              )
+            })}
+          </ScrollView>
+        </MenuSurfaceFrame>
       </PopoverBody>
     </View>
   )

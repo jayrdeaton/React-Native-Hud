@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
 
+import { DialFaceLayer, useDialFace } from './DialFace'
 import { loadSkiaWeb } from './loadSkiaWeb'
 import type { TriggerGaugeProps } from './TriggerGauge'
 
@@ -15,7 +16,10 @@ import type { TriggerGaugeProps } from './TriggerGauge'
 // scope, so its identity never changes between renders.
 const LazyTriggerGauge = lazy(() => loadSkiaWeb().then(() => import('./TriggerGauge').then((mod) => ({ default: mod.TriggerGauge }))))
 
+// A game with a dial of its own (DialFaceProvider) draws that here instead, and never loads Skia for it.
 export default function TriggerGaugeHost(props: TriggerGaugeProps) {
+  const face = useDialFace()
+  if (face) return <DialFaceLayer segments={props.segments} litIndices={props.litIndices} size={props.size} accentColor={props.accentColor} mutedColor={props.mutedColor} />
   return (
     <Suspense fallback={null}>
       <LazyTriggerGauge {...props} />
