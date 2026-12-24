@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useRef } from 'react'
 import { BackHandler, StyleSheet, View } from 'react-native'
 import { Portal, Text } from 'react-native-paper'
 
+import { accentHeaderProps, useDialogAccent } from './DialogAccent'
 import { DialogHeader } from './DialogHeader'
 import { overlayActionStyles } from './overlayCard'
 import { OverlayBackdrop, OverlayCard, useOverlayCardColors } from './OverlaySurface'
@@ -39,6 +40,7 @@ export interface ConfirmDialogProps {
 // Portal-based positioning has its own web quirks BaseSettingsDialog already works around.
 export function ConfirmDialog({ visible, title, message, confirmLabel, cancelLabel, onConfirm, onCancel, icon = 'help-circle-outline', iconColor, destructive = false }: ConfirmDialogProps) {
   const { colors } = useAutoPaperTheme()
+  const accent = useDialogAccent()
   const { fg } = useOverlayCardColors()
 
   // Android's back means Cancel while the dialog is up. It's a Portal over a View, not a Modal, so
@@ -65,21 +67,21 @@ export function ConfirmDialog({ visible, title, message, confirmLabel, cancelLab
 
   if (!visible) return null
 
-  const accent = destructive ? colors.danger : colors.primary
-  const onAccent = destructive ? colors.onDanger : colors.onPrimary
+  const { fill, onFill } = destructive ? { fill: colors.danger, onFill: colors.onDanger } : accent
+  const header = destructive ? { color: colors.danger } : accentHeaderProps(accent)
   const showCancel = cancelLabel !== undefined && onCancel !== undefined
 
   return (
     <Portal>
       <OverlayBackdrop style={styles.overlay}>
         <OverlayCard style={styles.card}>
-          <DialogHeader icon={icon} title={title} color={accent} iconColor={iconColor} />
+          <DialogHeader icon={icon} title={title} {...header} {...(iconColor !== undefined && { iconColor, iconLine: undefined })} />
           <Text variant='bodyLarge' style={[styles.body, { color: fg }]}>
             {message}
           </Text>
           <View style={overlayActionStyles.actions}>
             {showCancel && <SecondaryButton onPress={onCancel}>{cancelLabel}</SecondaryButton>}
-            <Button mode='contained' onPress={onConfirm} style={showCancel ? overlayActionStyles.actionButton : overlayActionStyles.actionButtonSingle} buttonColor={accent} textColor={onAccent}>
+            <Button mode='contained' onPress={onConfirm} style={showCancel ? overlayActionStyles.actionButton : overlayActionStyles.actionButtonSingle} buttonColor={fill} textColor={onFill}>
               {confirmLabel}
             </Button>
           </View>

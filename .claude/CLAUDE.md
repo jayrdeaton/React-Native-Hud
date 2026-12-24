@@ -1300,3 +1300,12 @@ Jay, in TiltTastic: "I think that the popover from hud also needs an update, and
 - In `SectionedDropdown` a face's `iconColor` is the dial's icon whether or not anything's picked (it's the accent on the ring while a multi-select has something on), and a surface's `muted` takes over from the caller's `mutedColor` in the menu only: the ring keeps the caller's.
 - Neither file has Skia, so both are in `./chrome` (`chromeImports.test.ts`), which is where the shell and @tastic/profile read them.
 - Tests: `MenuSurface.test.tsx`, `DialFace.test.tsx`. @tastic/profile 0.36.0 and @tastic/shell 0.44.0 need it. Seen in TiltTastic on web and in the iOS Simulator, light and dark.
+
+## The dialogs in the color as picked: `DialogAccentProvider` (2026-12-24, released in 0.53.0)
+
+Jay, a yellow player in AtlasTastic in light mode, of the update dialog: "a mustard color instead of my selected yellow". AtlasTastic and How Big? darken the player's color in light mode so it reads as text on white (auto-paper's `paletteTone`), and every shared dialog's button took the darkened one. `src/DialogAccent.tsx`: an app hands over the color as picked, and the main button and the header's icon are filled with it, the icon with a thin line of the theme's shade round it (AtlasTastic's stars and map pieces have the same), the title in the card's text color, since a pale color can't be read on white.
+
+- **Opt-in, not worked out from `paletteTone`:** other tones are how an app wants its fills too (TiltTastic's paint, the chalkboard one).
+- **Read at the call site, handed to the header:** what's inside a `Portal` is drawn in auto-paper's host, above a provider mounted under it, so `accentHeaderProps` passes `DialogHeader` its colors. A `DialogHeader` drawn by itself falls back to `useDialogAccent`, which finds nothing in there.
+- **The line is the icon drawn 8 more times under itself,** a point out each way: React Native draws no outline round a font's letter (AtlasTastic's wordmark does the same).
+- Tests: `DialogAccent.test.tsx`; `guideImports.test.ts` lets the guide import it.

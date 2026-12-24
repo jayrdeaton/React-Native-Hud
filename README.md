@@ -522,6 +522,25 @@ function GameOverCard({ onRestart, onQuit }: { onRestart: () => void; onQuit: ()
     <ThemeProvider>{/* auto-paper's Provider and the rest of the app */}</ThemeProvider>
   </DialogHeaderStyleProvider>
   ```
+- **An app can give the dialogs the player's color as picked** (0.53.0+) with `DialogAccentProvider` (`color`), for a
+  theme that darkens it in light mode so it reads as text (auto-paper's `paletteTone`): a yellow player's Restart was
+  brown. The main button is filled with it, its label light or dark by auto-paper's `getColorRoles`; the header's icon is
+  drawn in it with a thin line of the theme's own shade round it (`iconLine` on `DialogHeader`, which any header can
+  take); a how-to-play card's current dot the same; and the title is written in the card's text color. `ConfirmDialog`
+  (`UpdateDialog` included), the how-to-play guide and the Settings sheet follow it; a destructive dialog keeps its
+  danger red. Where the color is the theme's primary already (dark mode, or a color that reads as it is), or without the
+  provider, nothing changes. Put it under auto-paper's `Provider`, where the picked color is known: the dialogs read it
+  where they're written, not in the portal they're drawn in. A `DialogHeader` on a card of your own is drawn in that
+  portal, so hand it colors yourself, from `useDialogAccent()` (`fill`, `onFill`, `text`, `line`). The provider is
+  exported from the main entry, `./chrome` and `./guide`; `useDialogAccent` from the first two.
+
+  ```tsx
+  import { DialogAccentProvider } from '@tastic/hud'
+
+  <AutoPaperProvider paletteTone={paletteTone}>
+    <DialogAccentProvider color={pickedColor}>{/* the rest of the app */}</DialogAccentProvider>
+  </AutoPaperProvider>
+  ```
 - **A game can letter the fleet's titles and labels** with `LetteringProvider` (`title`, `label`), set
   once at the app's root (`@tastic/shell` mounts it from a pack's `titleStyle` and `labelStyle`).
   `title` is laid over `BaseStatsScreen`'s title (a how-to-play card's title keeps Paper's font, to be read

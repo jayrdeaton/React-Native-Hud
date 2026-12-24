@@ -3,6 +3,8 @@ import { createContext, type ReactNode, useContext, useMemo } from 'react'
 import { type StyleProp, StyleSheet, type TextStyle, View, type ViewStyle } from 'react-native'
 import { Icon, Text } from 'react-native-paper'
 
+import { useDialogAccent } from './DialogAccent'
+
 // Below this much height a dialog is in a short space: the guide draws its smaller art and tighter pages
 // (every dialog's header is the compact one everywhere since 0.44). It is the height of the space the
 // dialog lays out in (see useCompactDialog.ts). The how-to-play guide
@@ -48,13 +50,46 @@ export interface DialogHeaderProps {
   // Any react-native-paper Icon `source` name.
   icon: string
   title: string
-  // The icon and title color. Defaults to the theme's primary; ConfirmDialog passes its danger role
-  // when destructive.
+  // The icon and title color. Defaults to the dialog's accent (useDialogAccent: the theme's primary, or the
+  // player's own color with a line round the icon); ConfirmDialog passes its danger role when destructive.
   color?: string
   // The icon's own color, when it shouldn't match the title: HexFleet's Forfeit dialog draws its flag
   // white (a surrender) under a red title (Jay, 2026-11-15). Defaults to `color`.
   iconColor?: string
+  // A thin line round the icon, for a color too pale to stand out on the card by itself. None by default,
+  // but for the accent's own.
+  iconLine?: string
   style?: StyleProp<ViewStyle>
+}
+
+// One point out from the icon, all the way round.
+const DIAGONAL = Math.SQRT1_2
+const LINE_OFFSETS = [
+  [1, 0],
+  [DIAGONAL, DIAGONAL],
+  [0, 1],
+  [-DIAGONAL, DIAGONAL],
+  [-1, 0],
+  [-DIAGONAL, -DIAGONAL],
+  [0, -1],
+  [DIAGONAL, -DIAGONAL]
+] as const
+
+// An icon is a letter of a font, and React Native draws no line round one: so with a line, it's drawn that many more times
+// under itself in the line's color, each moved a different way.
+function HeaderIcon({ source, size, color, line }: { source: string; size: number; color: string; line?: string }) {
+  const icon = <Icon source={source} size={size} color={color} />
+  if (!line) return icon
+  return (
+    <View>
+      {LINE_OFFSETS.map(([x, y]) => (
+        <View key={`${x},${y}`} style={[styles.line, { transform: [{ translateX: x }, { translateY: y }] }]}>
+          <Icon source={source} size={size} color={line} />
+        </View>
+      ))}
+      {icon}
+    </View>
+  )
 }
 
 // The one header every dialog in the fleet opens with (Jay, 2026-10-15: "they should all have the same
@@ -66,14 +101,17 @@ export interface DialogHeaderProps {
 // so a dialog never hand-rolls its own title again.
 // In the quiet tone (DialogHeaderStyleProvider) it's a small icon beside a plain title instead, compact or not. Either tone's title
 // takes the provider's lettering (`titleStyle`).
-export function DialogHeader({ icon, title, color, iconColor, style }: DialogHeaderProps) {
+export function DialogHeader({ icon, title, color, iconColor, iconLine, style }: DialogHeaderProps) {
   const { colors } = useAutoPaperTheme()
   const { tone, titleStyle } = useDialogHeaderStyle()
-  const accent = color ?? colors.primary
+  const accent = useDialogAccent()
+  const titleColor = color ?? accent.text
+  const iconFill = iconColor ?? color ?? accent.fill
+  const line = iconLine ?? (iconColor || color ? undefined : accent.line)
   if (tone === 'quiet')
     return (
       <View style={[styles.quiet, style]}>
-        <Icon source={icon} size={QUIET_ICON_SIZE} color={iconColor ?? accent} />
+        <HeaderIcon source={icon} size={QUIET_ICON_SIZE} color={iconFill} line={line} />
         <Text accessibilityRole='header' variant='titleLarge' style={[styles.title, styles.titleCompact, { color: colors.onSurface }, titleStyle]}>
           {title}
         </Text>
@@ -81,8 +119,8 @@ export function DialogHeader({ icon, title, color, iconColor, style }: DialogHea
     )
   return (
     <View style={[styles.standard, style]}>
-      <Icon source={icon} size={ICON_SIZE} color={iconColor ?? accent} />
-      <Text accessibilityRole='header' variant='headlineSmall' style={[styles.title, styles.titleCompact, titleStyle, { color: accent }]}>
+      <HeaderIcon source={icon} size={ICON_SIZE} color={iconFill} line={line} />
+      <Text accessibilityRole='header' variant='headlineSmall' style={[styles.title, styles.titleCompact, titleStyle, { color: titleColor }]}>
         {title}
       </Text>
     </View>
@@ -93,6 +131,11 @@ const ICON_SIZE = 32
 const QUIET_ICON_SIZE = 22
 
 const styles = StyleSheet.create({
+  line: {
+    left: 0,
+    position: 'absolute',
+    top: 0
+  },
   quiet: {
     alignItems: 'center',
     alignSelf: 'stretch',

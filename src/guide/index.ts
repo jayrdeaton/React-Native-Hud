@@ -8,6 +8,8 @@
 export { type DirectionKeyLabels, type DirectionKeysAxis, DirectionKeysHint, type DirectionKeysHintProps } from './DirectionKeysHint'
 export { GuideProvider, type GuideProviderProps, useAutoShowGuide, useGuide } from './GuideProvider'
 export { createGuideSlice, createReturningPlayerMigrate, type GuideAction, type GuidePersistedState, type GuideSlice, type GuideSliceOptions, type GuideState, type GuideStorageReader } from './guideSlice'
+// The player's own color on the cards, so an app using only the guide can set it too
+export { DialogAccentProvider } from '../DialogAccent'
 // The header's tone, so an app using only the guide can make its header quiet too
 export { type DialogHeaderStyle, DialogHeaderStyleProvider, type DialogHeaderTone } from '../DialogHeader'
 // What a game's cards are made of, so an app using only the guide can set it too

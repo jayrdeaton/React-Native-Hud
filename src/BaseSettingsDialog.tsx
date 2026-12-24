@@ -9,6 +9,7 @@ import { Portal, Text } from 'react-native-paper'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { ConfirmDialog } from './ConfirmDialog'
+import { accentHeaderProps, useDialogAccent } from './DialogAccent'
 import { DialogHeader } from './DialogHeader'
 import { DialogSurfaceLayer, useDialogSurface } from './DialogSurface'
 import { useLettering } from './Lettering'
@@ -104,6 +105,7 @@ export interface BaseSettingsDialogProps {
 // forking this component.
 export function BaseSettingsDialog({ visible, onDismiss, version, deferBottomEdgeGestures, onDeferBottomEdgeGestures, hideSound = false, hideHaptics = false, showMusic = false, hideAppearance = false, hideUpdateCheck = false, onUpdateError, onShowHowToPlay, onShowRules, onShowProfiles, profilesRow = DEFAULT_PROFILES_ROW, children, leading }: BaseSettingsDialogProps) {
   const { colors, isV3, roundness } = useAutoPaperTheme()
+  const accent = useDialogAccent()
   const ownSurface = useDialogSurface() !== undefined
   const { label: lettering } = useLettering()
   // The sheet lays out in a frame the window's size (below).
@@ -205,7 +207,7 @@ export function BaseSettingsDialog({ visible, onDismiss, version, deferBottomEdg
                 result cards (Jay, 2026-10-15). The header scrolls away with the rows, so a long sheet
                 gives them the whole card once scrolled; Done stays pinned below. Tapping outside still
                 closes it too. */}
-              <DialogHeader icon='cog' title='Settings' />
+              <DialogHeader icon='cog' title='Settings' {...accentHeaderProps(accent)} />
               <View style={styles.content}>
                 {hasLeading && leading}
                 {/* Grouped tightly together (styles.toggleGroup's small internal gap, not the 24px gap
@@ -475,7 +477,7 @@ export function BaseSettingsDialog({ visible, onDismiss, version, deferBottomEdg
             </FadingScrollView>
           </Dialog.ScrollArea>
           <View style={[overlayActionStyles.actions, styles.footer]}>
-            <Button mode='contained' onPress={onDismiss} style={overlayActionStyles.actionButtonSingle} buttonColor={colors.primary} textColor={colors.onPrimary}>
+            <Button mode='contained' onPress={onDismiss} style={overlayActionStyles.actionButtonSingle} buttonColor={accent.fill} textColor={accent.onFill}>
               Done
             </Button>
           </View>

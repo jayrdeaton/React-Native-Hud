@@ -5,6 +5,7 @@ import { BackHandler, type NativeScrollEvent, type NativeSyntheticEvent, ScrollV
 import { Portal, Text } from 'react-native-paper'
 import { useReducedMotion } from 'react-native-reanimated'
 
+import { accentHeaderProps, useDialogAccent } from '../DialogAccent'
 import { DialogHeader, isCompactDialogHeight } from '../DialogHeader'
 import { overlayActionStyles } from '../overlayCard'
 import { OverlayBackdrop, OverlayCard, useOverlayCardColors } from '../OverlaySurface'
@@ -57,7 +58,8 @@ export interface HowToPlayDialogProps {
 type CardProps = Omit<HowToPlayDialogProps, 'visible'>
 
 function HowToPlayCard({ steps, onFinish, onSkip, title = 'How to Play', icon = 'help-circle-outline' }: CardProps) {
-  const { dark, colors } = useAutoPaperTheme()
+  const { dark } = useAutoPaperTheme()
+  const accent = useDialogAccent()
   const { width: windowWidth, height: windowHeight } = useWindowDimensions()
   const reducedMotion = useReducedMotion()
   const [index, setIndex] = useState(0)
@@ -120,7 +122,7 @@ function HowToPlayCard({ steps, onFinish, onSkip, title = 'How to Play', icon = 
     <Portal>
       <OverlayBackdrop style={styles.overlay}>
         <OverlayCard accessibilityViewIsModal style={[styles.card, { width: cardWidth, maxHeight }]}>
-          <DialogHeader icon={icon} title={title} />
+          <DialogHeader icon={icon} title={title} {...accentHeaderProps(accent)} />
           {/* The pager shrinks (flexShrink) when the card hits maxHeight, and each page is its own
             vertical ScrollView, so a page that still doesn't fit (a long translation, large text)
             scrolls instead of being clipped. In the normal case nothing scrolls. */}
@@ -147,7 +149,7 @@ function HowToPlayCard({ steps, onFinish, onSkip, title = 'How to Play', icon = 
               {/* fgMuted is the full-strength onSurfaceVariant, so the inactive dots are dimmed to half or
                 they'd stand out more than the active primary one. */}
               {steps.map((_, i) => (
-                <View key={i} style={i === index ? [styles.dot, { backgroundColor: colors.primary }] : [styles.dot, styles.dotInactive, { backgroundColor: fgMuted }]} />
+                <View key={i} style={i === index ? [styles.dot, { backgroundColor: accent.fill }, accent.line !== undefined && { borderColor: accent.line, borderWidth: 1 }] : [styles.dot, styles.dotInactive, { backgroundColor: fgMuted }]} />
               ))}
             </View>
           )}
@@ -159,7 +161,7 @@ function HowToPlayCard({ steps, onFinish, onSkip, title = 'How to Play', icon = 
             Android's hardware back, which skips from anywhere. */}
           <View style={overlayActionStyles.actions}>
             {!isOnly && <SecondaryButton onPress={isFirst ? onSkip : () => goTo(index - 1)}>{isFirst ? 'Skip' : 'Back'}</SecondaryButton>}
-            <Button mode='contained' onPress={isLast ? onFinish : () => goTo(index + 1)} style={isOnly ? overlayActionStyles.actionButtonSingle : overlayActionStyles.actionButton} buttonColor={colors.primary} textColor={colors.onPrimary}>
+            <Button mode='contained' onPress={isLast ? onFinish : () => goTo(index + 1)} style={isOnly ? overlayActionStyles.actionButtonSingle : overlayActionStyles.actionButton} buttonColor={accent.fill} textColor={accent.onFill}>
               {isLast ? 'Ready' : 'Next'}
             </Button>
           </View>
