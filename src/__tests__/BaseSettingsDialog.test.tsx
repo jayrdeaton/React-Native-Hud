@@ -5,11 +5,13 @@ import { useUpdater } from '@rific/updater'
 import { useIsTouchPrimaryDevice } from '@tastic/core'
 import { act, render } from '@testing-library/react'
 import { Children, type ReactElement } from 'react'
-import { Platform, ScrollView, useWindowDimensions } from 'react-native'
+import { Linking, Platform, ScrollView, useWindowDimensions } from 'react-native'
 import { Icon, Text } from 'react-native-paper'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { mockBackHandlerAdd } from '../__mocks__/react-native'
 import { BaseSettingsDialog } from '../BaseSettingsDialog'
+import { BaseStatsScreen } from '../BaseStatsScreen'
 import { DialogHeader } from '../DialogHeader'
 import { overlayActionStyles } from '../overlayCard'
 import { ScreenFrame } from '../ScreenFrame'
@@ -19,6 +21,11 @@ import { releasedLabel } from '../UpdateDialog'
 jest.mock('../ScreenFrame', () => {
   const actual = jest.requireActual('../ScreenFrame')
   return { ...actual, ScreenFrame: jest.fn(actual.ScreenFrame) }
+})
+
+jest.mock('../BaseStatsScreen', () => {
+  const actual = jest.requireActual('../BaseStatsScreen')
+  return { ...actual, BaseStatsScreen: jest.fn(actual.BaseStatsScreen) }
 })
 
 jest.mock('../DialogHeader', () => {
@@ -696,6 +703,152 @@ describe('BaseSettingsDialog', () => {
     expect(container.textContent).not.toContain('Check for Updates')
     expect(container.textContent).not.toContain('VERSION')
     unmount()
+  })
+
+  describe('the About section', () => {
+    const links = { moreGames: 'https://games.example.com', support: 'https://games.example.com/support', privacy: 'https://games.example.com/privacy' }
+
+    beforeEach(() => {
+      ;(TouchableRipple as jest.Mock).mockClear()
+      ;(Button as jest.Mock).mockClear()
+      ;(Linking.openURL as jest.Mock).mockClear()
+    })
+
+    it.each([undefined, {}])('is left out with no pages to open (%p)', (none) => {
+      const { container, unmount } = render(<BaseSettingsDialog {...baseProps} links={none} />)
+
+      expect(container.textContent).not.toContain('ABOUT')
+      unmount()
+    })
+
+    it.each(['ios', 'android', 'web'] as const)('opens each page in the browser on %s, and leaves Settings open', (os) => {
+      Platform.OS = os
+      const onDismiss = jest.fn()
+      const { container, unmount } = render(<BaseSettingsDialog {...baseProps} onDismiss={onDismiss} links={links} />)
+
+      expect(container.textContent).toContain('ABOUT')
+      for (const [label, url] of [
+        ['More Games', links.moreGames],
+        ['Support', links.support],
+        ['Privacy Policy', links.privacy]
+      ]) {
+        const row = findRippleByLabel(label)
+        expect(row.accessibilityRole).toBe('link')
+        row.onPress()
+        expect(Linking.openURL).toHaveBeenLastCalledWith(url)
+      }
+      expect(onDismiss).not.toHaveBeenCalled()
+      unmount()
+    })
+
+    it('has a row only for the pages it was given', () => {
+      const { container, unmount } = render(<BaseSettingsDialog {...baseProps} links={{ privacy: links.privacy }} />)
+
+      expect(container.textContent).toContain('Privacy Policy')
+      expect(container.textContent).not.toContain('More Games')
+      expect(container.textContent).not.toContain('Support')
+      unmount()
+    })
+
+    it("sits under the app's own sections and over the version", () => {
+      Platform.OS = 'ios'
+      const { container, unmount } = render(
+        <BaseSettingsDialog {...baseProps} links={links}>
+          <Text>Board settings go here</Text>
+        </BaseSettingsDialog>
+      )
+
+      const text = container.textContent!
+      expect(text.indexOf('Board settings go here')).toBeLessThan(text.indexOf('ABOUT'))
+      expect(text.indexOf('ABOUT')).toBeLessThan(text.indexOf('VERSION'))
+      unmount()
+    })
+
+    it('gives the address when nothing on the device can open it', async () => {
+      ;(Linking.openURL as jest.Mock).mockRejectedValueOnce(new Error('No app can open this'))
+      const { container, unmount } = render(<BaseSettingsDialog {...baseProps} links={links} />)
+
+      await act(async () => {
+        findRippleByLabel('Privacy Policy').onPress()
+      })
+
+      expect(container.textContent).toContain("Couldn't Open the Page")
+      expect(container.textContent).toContain(links.privacy)
+      unmount()
+    })
+  })
+
+  describe('as a page (presentation)', () => {
+    const lastDialog = () => (Dialog as unknown as jest.Mock).mock.lastCall![0]
+    const lastPage = () => (BaseStatsScreen as unknown as jest.Mock).mock.lastCall![0]
+
+    beforeEach(() => {
+      ;(BaseStatsScreen as unknown as jest.Mock).mockClear()
+      ;(DialogHeader as unknown as jest.Mock).mockClear()
+      ;(Button as jest.Mock).mockClear()
+    })
+
+    it('is a dialog unless asked, with Done and no page', () => {
+      const { unmount } = render(<BaseSettingsDialog {...baseProps} />)
+
+      expect(BaseStatsScreen).not.toHaveBeenCalled()
+      expect(findButtonByLabel('Done')).toBeTruthy()
+      unmount()
+    })
+
+    it("fills the window, square and unblurred, on the dialog's own surface", () => {
+      const { unmount } = render(<BaseSettingsDialog {...baseProps} presentation='page' />)
+
+      expect(lastDialog()).toMatchObject({ visible: true, blur: false })
+      expect(flatStyle(lastDialog().style)).toMatchObject({ alignSelf: 'stretch', position: 'absolute', left: 0, borderRadius: 0, width: 402, maxWidth: 402 })
+      // The theme's surface, which the rows are drawn to read on
+      expect(lastPage()).toMatchObject({ title: 'Settings', bg: '#00000f', fg: '#000002' })
+      unmount()
+    })
+
+    it("runs under the status bar and the home indicator, past the dialog's insets", () => {
+      ;(useSafeAreaInsets as jest.Mock).mockReturnValue({ top: 59, bottom: 34, left: 0, right: 0 })
+      const { unmount } = render(<BaseSettingsDialog {...baseProps} presentation='page' />)
+
+      expect(flatStyle(lastDialog().style)).toMatchObject({ top: -59, bottom: -34 })
+      expect(lastPage().insets).toMatchObject({ top: 59, bottom: 34 })
+      ;(useSafeAreaInsets as jest.Mock).mockReturnValue({ top: 0, bottom: 0, left: 0, right: 0 })
+      unmount()
+    })
+
+    it('closes with Back, on the page and on Android, in place of Done', () => {
+      const onDismiss = jest.fn()
+      const { unmount } = render(<BaseSettingsDialog {...baseProps} onDismiss={onDismiss} presentation='page' />)
+
+      expect((Button as jest.Mock).mock.calls.some(([props]) => props.children === 'Done')).toBe(false)
+      expect(DialogHeader).not.toHaveBeenCalled()
+      lastPage().onBack()
+      expect(onDismiss).toHaveBeenCalledTimes(1)
+      // auto-paper's Dialog calls it for the hardware button
+      lastDialog().onDismiss()
+      expect(onDismiss).toHaveBeenCalledTimes(2)
+      unmount()
+    })
+
+    it('has the same rows in the same order as the dialog', () => {
+      Platform.OS = 'ios'
+      const rows = (presentation: 'dialog' | 'page') => {
+        const { container, unmount } = render(
+          <BaseSettingsDialog {...baseProps} presentation={presentation} onShowHowToPlay={jest.fn()} links={{ privacy: 'https://example.com/privacy' }} leading={<Text>Rules of the game</Text>}>
+            <Text>Board settings go here</Text>
+          </BaseSettingsDialog>
+        )
+        const text = container.textContent!.replace(/^Settings/, '').replace(/Done$/, '')
+        unmount()
+        return text
+      }
+
+      const page = rows('page')
+      expect(page).toBe(rows('dialog'))
+      expect(page).toContain('Rules of the game')
+      expect(page).toContain('Board settings go here')
+      expect(page).toContain('Check for Updates')
+    })
   })
 
   describe('frame', () => {

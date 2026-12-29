@@ -1309,3 +1309,24 @@ Jay, a yellow player in AtlasTastic in light mode, of the update dialog: "a must
 - **Read at the call site, handed to the header:** what's inside a `Portal` is drawn in auto-paper's host, above a provider mounted under it, so `accentHeaderProps` passes `DialogHeader` its colors. A `DialogHeader` drawn by itself falls back to `useDialogAccent`, which finds nothing in there.
 - **The line is the icon drawn 8 more times under itself,** a point out each way: React Native draws no outline round a font's letter (AtlasTastic's wordmark does the same).
 - Tests: `DialogAccent.test.tsx`; `guideImports.test.ts` lets the guide import it.
+
+## An About section in Settings: `links` (2026-12-29, unreleased: 0.54.0)
+
+Jay: "I'm wondering if my apps should link to each other, or to the website", then "Yes, build it" to one link from every app to the website, and none from app to app. Until then no game opened any page of ours, the privacy policy included, which guideline 5.1.1(i) requires inside the app as well as in the listing. `BaseSettingsDialog` takes `links` (`SettingsLinks`: `moreGames`, `support`, `privacy`, each optional) and draws ABOUT under `children` and over VERSION.
+
+- **One More Games link, never a list of the games here:** a list would need a release of every app whenever a game is added, and App Review declined three of the games under guideline 4.3 as too similar to Jay's other apps, so they aren't put side by side in one.
+- **No address of ours is in this package:** `@tastic/shell` fills in the hub's for its packs, HexFleet and How Big? pass their own.
+- **`Linking.openURL`, not an in-app browser:** no new dependency or native module, and on the web it opens a tab, so a match in play isn't left. A rejected open shows the address in the info card.
+- The trailing `open-in-new` icon marks a row that leaves the app; How to Play, Rules and Profiles have none.
+- Tests: `BaseSettingsDialog.test.tsx`, "the About section". README: Integrating BaseSettingsDialog.
+
+## Settings as a full page: `presentation='page'` (2026-12-29, unreleased: 0.54.0)
+
+Jay: "Settings needs to have a full screen option. Some of my apps / games have a lot of settings and should just have a full page instead of scrolling in a little dialog". He had first asked on 2026-11-30, and it was lost. `BaseSettingsDialog` takes `presentation`, `'dialog'` by default. Decided: any app whose settings have to scroll in the dialog takes the page (Jay, the same day: "the bar should be low"), so `@tastic/shell` always does, and the dialog is for the few whose rows fit (Minesweeper, Otto's Orchard).
+
+- **Over the screen, not a route:** it keeps `visible`/`onDismiss`, so no app changes how it opens Settings, and a game in play stays mounted under it with whatever hold it already has for the dialog. The cost: iOS has no swipe back on it, and the browser's Back leaves the screen under it, as with the dialog.
+- **How it's drawn:** auto-paper's `Dialog` with its card stretched over the window (absolute, `alignSelf: 'stretch'`, past the wrapper's insets by negative `top`/`bottom`, square, never blurred; without `stretch` the web sized it to its content and nothing scrolled). Its width is the window's in points, never `100%`: React Native's default layout mode takes a percentage on an absolute box from inside its parent's padding, 64 points short here, which keeps the fade, the portal and Android's back; inside it `BaseStatsScreen`, so Settings, Stats and Profiles are one kind of page, landscape layout included.
+- **On the theme's `surface`, not `BaseStatsScreen`'s black or white:** the dialog's card is that surface, and every app's own rows were drawn to read on it. A game's `DialogSurface` isn't drawn on the page.
+- **`rows` is one element for both,** so a row added to one can't be missing from the other.
+- **Status bar:** nothing here can set it (each screen's options own it), so the app does; @tastic/shell does for a pack with a `Backdrop`.
+- Tests: `BaseSettingsDialog.test.tsx`, "as a page (presentation)".

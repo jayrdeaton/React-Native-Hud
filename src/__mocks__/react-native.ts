@@ -38,7 +38,10 @@ export const mockBackHandlerRemove = jest.fn()
 export const mockBackHandlerAdd = jest.fn((_event: string, _handler: () => boolean) => ({ remove: mockBackHandlerRemove }))
 const BackHandler = { addEventListener: mockBackHandlerAdd }
 
-export { Appearance, BackHandler, Platform, StyleSheet }
+// Resolves like the real one when a browser takes the address.
+const Linking = { openURL: jest.fn((_url: string) => Promise.resolve(true)) }
+
+export { Appearance, BackHandler, Linking, Platform, StyleSheet }
 export const StatusBar = stub
 // forwardRef, not a bare `jest.fn(stub)` like the others below - useAutoAlign (and everything
 // built on it: PopoverBody's caller in SectionedDropdown/InlineColorPicker) measures its trigger

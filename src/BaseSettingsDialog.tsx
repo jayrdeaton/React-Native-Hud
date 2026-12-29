@@ -4,10 +4,11 @@ import { Button, SegmentedButtons, SoundContext, TouchableRipple, useHapticSetti
 import { useUpdater } from '@rific/updater'
 import { useIsTouchPrimaryDevice } from '@tastic/core'
 import { ReactNode, useContext, useState } from 'react'
-import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native'
-import { Portal, Text } from 'react-native-paper'
+import { Linking, Platform, StyleSheet, useWindowDimensions, View } from 'react-native'
+import { Icon, Portal, Text } from 'react-native-paper'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { BaseStatsScreen } from './BaseStatsScreen'
 import { ConfirmDialog } from './ConfirmDialog'
 import { accentHeaderProps, useDialogAccent } from './DialogAccent'
 import { DialogHeader } from './DialogHeader'
@@ -28,9 +29,33 @@ export interface ProfilesRowLook {
 
 const DEFAULT_PROFILES_ROW: ProfilesRowLook = { label: 'Profiles', caption: 'Add or edit players', icon: 'account-multiple-outline' }
 
+// The app's own web pages, each a row in the ABOUT section (BaseSettingsDialogProps.links). Leave one out to hide its row.
+export interface SettingsLinks {
+  // Where the app's other games are listed. One page that stays current, rather than a list of games in every app, which would need a
+  // release of each one whenever a game is added (Jay, 2026-12-29)
+  moreGames?: string
+  support?: string
+  // The App Store requires a link to the privacy policy inside the app, not only in its listing (guideline 5.1.1(i))
+  privacy?: string
+}
+
+type AboutLink = { key: keyof SettingsLinks; label: string; caption: string; icon: string }
+
+const ABOUT_LINKS: readonly AboutLink[] = [
+  { key: 'moreGames', label: 'More Games', caption: 'Free, with no ads', icon: 'gamepad-variant-outline' },
+  { key: 'support', label: 'Support', caption: 'Questions and help', icon: 'lifebuoy' },
+  { key: 'privacy', label: 'Privacy Policy', caption: 'How your data is handled', icon: 'shield-lock-outline' }
+]
+
 export interface BaseSettingsDialogProps {
   visible: boolean
   onDismiss: () => void
+  // 'dialog' (the default) is the card over the screen. 'page' fills the window, for an app with too many settings to scroll through in
+  // a card (Jay, 2026-12-29), with Back in place of Done. The same rows in the same order, and it opens and closes with `visible` and
+  // `onDismiss` either way: over whatever screen it's opened from, so a game in play stays mounted under it. Its top runs under the
+  // status bar on the theme's surface, so an app whose bar is styled for something else (a dark table in light mode) has to restyle it
+  // while the page is up. One or the other for an app, not switched while it's open.
+  presentation?: 'dialog' | 'page'
   // Each app's own OTA version (e.g. release.otaVersion) - not something this package can read
   // itself, since every consuming app tracks its own release.ts independently. Accepts a number too
   // since that's what release.otaVersion actually is in most apps (a bare incrementing counter, not
@@ -84,6 +109,9 @@ export interface BaseSettingsDialogProps {
   // "Profile" over its name, opening its Edit Profile screen, Jay 2026-11-20). Defaults to Profiles, "Add or edit players", and a
   // group of people
   profilesRow?: ProfilesRowLook
+  // The ABOUT section, under the app's own sections: More Games, Support and Privacy Policy, each opening its page in the browser (a
+  // new tab on the web, so a game in play stays where it is). Omit it, or every page in it, and there is no section.
+  links?: SettingsLinks
   // App-specific extra settings sections (board options, CPU difficulty, stats backup, ...),
   // rendered between Appearance and Check for Updates - this component only owns the settings
   // every game shares, never anything about how a particular game plays.
@@ -103,10 +131,11 @@ export interface BaseSettingsDialogProps {
 // is the seam for whatever isn't shared: a game with its own board/difficulty settings (or a stats
 // backup flow, or anything else genuinely specific to it) renders those below Appearance, not by
 // forking this component.
-export function BaseSettingsDialog({ visible, onDismiss, version, deferBottomEdgeGestures, onDeferBottomEdgeGestures, hideSound = false, hideHaptics = false, showMusic = false, hideAppearance = false, hideUpdateCheck = false, onUpdateError, onShowHowToPlay, onShowRules, onShowProfiles, profilesRow = DEFAULT_PROFILES_ROW, children, leading }: BaseSettingsDialogProps) {
+export function BaseSettingsDialog({ visible, onDismiss, presentation = 'dialog', version, deferBottomEdgeGestures, onDeferBottomEdgeGestures, hideSound = false, hideHaptics = false, showMusic = false, hideAppearance = false, hideUpdateCheck = false, onUpdateError, onShowHowToPlay, onShowRules, onShowProfiles, profilesRow = DEFAULT_PROFILES_ROW, links, children, leading }: BaseSettingsDialogProps) {
   const { colors, isV3, roundness } = useAutoPaperTheme()
   const accent = useDialogAccent()
   const ownSurface = useDialogSurface() !== undefined
+  const page = presentation === 'page'
   const { label: lettering } = useLettering()
   // The sheet lays out in a frame the window's size (below).
   const window = useWindowDimensions()
@@ -177,12 +206,312 @@ export function BaseSettingsDialog({ visible, onDismiss, version, deferBottomEdg
   const showUpdateCheck = Platform.OS !== 'web' && !hideUpdateCheck
   // See the note's own comment below
   const silentNote = Platform.OS !== 'ios' ? null : showSound && showMusic ? 'Silent mode mutes sound and music' : showSound ? 'Silent mode mutes sound' : showMusic ? 'Silent mode mutes music' : null
+  const aboutLinks = ABOUT_LINKS.filter(({ key }) => links?.[key])
+  // openURL rejects where nothing on the device can open a web page (a browser switched off by parental controls), and the card then
+  // gives the address, so it can still be read on another device.
+  const openLink = (url: string) => Linking.openURL(url).catch(() => setInfoMessage({ title: "Couldn't Open the Page", message: url }))
   const hasLeading = leading !== undefined && leading !== null && leading !== false
   // Whether the group of toggles under the header has any row at all. Without one (an app with no sound
   // on the web, How Big?), the group isn't drawn: an empty one still took the 24pt gap between
   // sections, which stood between the header and APPEARANCE (Jay, 2026-12-03), and its GENERAL label
   // stood over nothing.
   const hasToggles = showEdgeGuard || showKeepAwake || showSound || showMusic || showHaptics || onShowHowToPlay !== undefined || onShowRules !== undefined || onShowProfiles !== undefined
+
+  // Every row, the same in the dialog and on the page.
+  const rows = (
+    <View style={styles.content}>
+      {hasLeading && leading}
+      {/* Grouped tightly together (styles.toggleGroup's small internal gap, not the 24px gap
+      between sections below) - same bare-row shape for all of them, no segmented control
+      and no section heading (each row's own label already says what it is). Haptics only
+      joins on native - there's nothing for it to control on web. */}
+      {hasToggles && (
+        <View style={styles.toggleGroup}>
+          {/* Unlabeled while it opens the sheet (each row's own label says what it is); labeled
+        once an app's leading sections sit above it, like every other section after a gap. */}
+          {hasLeading && (
+            <Text variant='labelMedium' style={[styles.sectionLabel, styles.toggleGroupLabel, { color: colors.onSurfaceVariant }, lettering]}>
+              GENERAL
+            </Text>
+          )}
+          {/* iOS and Android. On iOS the app mirrors it into UserDefaults for
+        @tastic/edge-guard's config plugin swizzle to read, guarding the top (Notification
+        Center/Control Center) and the bottom (home-indicator swipe, incidentally
+        Reachability too). On Android the app hands it to edge-guard's
+        edgeGuardScreenOptions, which hides the system bars on the play screen in sticky
+        immersive mode, so a swipe from any edge only brings them back for a moment. Either
+        way it's the same "Require second swipe". Off by default: a deliberate opt-in for
+        whoever's actually hit an accidental-swipe-near-an-edge problem mid-game and come
+        looking for a fix, not a surprise every player gets by default. */}
+          {showEdgeGuard && (
+            <TouchableRipple onPress={() => onDeferBottomEdgeGestures!(!deferBottomEdgeGestures)} style={styles.toggleButton} accessibilityLabel={`Edge guard ${deferBottomEdgeGestures ? 'on' : 'off'}`}>
+              <View style={styles.toggleContent}>
+                <SettingIcon source={deferBottomEdgeGestures ? 'shield-check-outline' : 'shield-off-outline'} color={deferBottomEdgeGestures ? colors.tertiary : colors.onSurfaceVariant} containerColor={deferBottomEdgeGestures ? colors.tertiaryContainer : colors.surfaceVariant} />
+                <View style={styles.flexShrink}>
+                  <Text variant='bodyLarge' style={{ color: colors.onSurface }}>
+                    Edge Guard
+                  </Text>
+                  <Text variant='bodySmall' numberOfLines={1} style={{ color: colors.onSurfaceVariant }}>
+                    Require second swipe
+                  </Text>
+                </View>
+              </View>
+            </TouchableRipple>
+          )}
+
+          {/* The app's own useKeepAwake('game') does the keeping awake; this only flips the shared setting. */}
+          {showKeepAwake && (
+            <TouchableRipple onPress={() => setKeepAwakeSettings({ enabled: !keepAwakeSettings.enabled })} style={styles.toggleButton} accessibilityLabel={`Keep awake ${keepAwakeSettings.enabled ? 'on' : 'off'}`}>
+              <View style={styles.toggleContent}>
+                <SettingIcon source={keepAwakeSettings.enabled ? 'eye' : 'eye-closed'} color={keepAwakeSettings.enabled ? colors.tertiary : colors.onSurfaceVariant} containerColor={keepAwakeSettings.enabled ? colors.tertiaryContainer : colors.surfaceVariant} />
+                <View style={styles.flexShrink}>
+                  <Text variant='bodyLarge' style={{ color: colors.onSurface }}>
+                    Keep Awake
+                  </Text>
+                  <Text variant='bodySmall' numberOfLines={1} style={{ color: colors.onSurfaceVariant }}>
+                    Stop auto-lock mid-match
+                  </Text>
+                </View>
+              </View>
+            </TouchableRipple>
+          )}
+
+          {/* Side by side, not stacked - neither needs a full row's width (single-line label,
+        no description under it the way Edge Guard has), so sharing one row reads
+        just as clearly and takes half the vertical space. toggleRow carries the same
+        edge-alignment negative margin toggleButton normally carries itself; the buttons
+        inside it use toggleButtonInRow (flex: 1) instead so the two don't double up on it.
+        The row itself only renders when at least one of the two will - an empty flex row
+        still eats its own gap/margin otherwise. */}
+          {(showSound || showMusic || showHaptics) && (
+            <View style={styles.toggleRow}>
+              {showSound && (
+                <TouchableRipple
+                  soundDisabled
+                  onPress={() => {
+                    const enabled = !soundSettings.enabled
+                    setSoundSettings({ enabled })
+                    if (enabled) sound.selection?.()
+                  }}
+                  style={styles.toggleButtonInRow}
+                  accessibilityLabel={`Sound ${soundSettings.enabled ? 'on' : 'off'}`}
+                >
+                  <View style={styles.toggleContent}>
+                    <SettingIcon source={soundSettings.enabled ? 'volume-high' : 'volume-off'} color={soundSettings.enabled ? colors.tertiary : colors.onSurfaceVariant} containerColor={soundSettings.enabled ? colors.tertiaryContainer : colors.surfaceVariant} />
+                    <Text variant='bodyLarge' style={{ color: colors.onSurface }}>
+                      Sound
+                    </Text>
+                  </View>
+                </TouchableRipple>
+              )}
+
+              {/* Music has its own setting, apart from Sound (feedback-press's useMusic plays only
+            while it's on). No sound of its own when switched on: the music fading in is
+            the confirmation. */}
+              {showMusic && (
+                <TouchableRipple onPress={() => setMusicSettings({ enabled: !musicSettings.enabled })} style={styles.toggleButtonInRow} accessibilityLabel={`Music ${musicSettings.enabled ? 'on' : 'off'}`}>
+                  <View style={styles.toggleContent}>
+                    <SettingIcon source={musicSettings.enabled ? 'music' : 'music-off'} color={musicSettings.enabled ? colors.tertiary : colors.onSurfaceVariant} containerColor={musicSettings.enabled ? colors.tertiaryContainer : colors.surfaceVariant} />
+                    <Text variant='bodyLarge' style={{ color: colors.onSurface }}>
+                      Music
+                    </Text>
+                  </View>
+                </TouchableRipple>
+              )}
+
+              {/* Already native-only (see showHaptics's own definition) - hideHaptics can hide
+            it there too, for a game that's deliberately silent on vibration. */}
+              {showHaptics && (
+                <TouchableRipple
+                  hapticDisabled
+                  onPress={() => {
+                    const vibrate = !hapticSettings.vibrate
+                    setHapticSettings({ vibrate })
+                    if (vibrate) forceHapticFeedback()
+                  }}
+                  style={styles.toggleButtonInRow}
+                  accessibilityLabel={`Haptics ${hapticSettings.vibrate ? 'on' : 'off'}`}
+                >
+                  <View style={styles.toggleContent}>
+                    <SettingIcon source={hapticSettings.vibrate ? 'vibrate' : 'vibrate-off'} color={hapticSettings.vibrate ? colors.tertiary : colors.onSurfaceVariant} containerColor={hapticSettings.vibrate ? colors.tertiaryContainer : colors.surfaceVariant} />
+                    <Text variant='bodyLarge' style={{ color: colors.onSurface }}>
+                      Haptics
+                    </Text>
+                  </View>
+                </TouchableRipple>
+              )}
+            </View>
+          )}
+
+          {/* iOS's silent mode mutes Sound and Music: feedback-press plays them in the ambient audio
+        session, the convention for game sounds. A player who doesn't know that thinks the sound
+        is broken (Jay, HexFleet, 2026-11-15), and iOS gives apps no reliable way to read the
+        switch, so the rows can't show it themselves; this says so under them, always, on iOS.
+        Android's silent mode leaves media playing, and the web has none. */}
+          {silentNote && (
+            <Text variant='bodySmall' style={[styles.silentNote, { color: colors.onSurfaceVariant }]}>
+              {silentNote}
+            </Text>
+          )}
+
+          {/* Not a toggle, but it reads like one of the rows above and belongs with them rather than
+        down in `children` (which sits below Appearance) - this is the "replay the intro"
+        entry point every game's own how-to-play flow shares. Dismisses this dialog first so
+        the guide's own overlay never opens on top of a still-visible Settings card. */}
+          {onShowHowToPlay && (
+            <TouchableRipple
+              onPress={() => {
+                onDismiss()
+                onShowHowToPlay()
+              }}
+              style={styles.toggleButton}
+              accessibilityLabel='How to Play'
+            >
+              <View style={styles.toggleContent}>
+                <SettingIcon source='help-circle-outline' color={colors.secondary} containerColor={colors.secondaryContainer} />
+                <View style={styles.flexShrink}>
+                  <Text variant='bodyLarge' style={{ color: colors.onSurface }}>
+                    How to Play
+                  </Text>
+                  <Text variant='bodySmall' numberOfLines={1} style={{ color: colors.onSurfaceVariant }}>
+                    Replay quick intro
+                  </Text>
+                </View>
+              </View>
+            </TouchableRipple>
+          )}
+
+          {/* The game's full rules, beside its quick intro: a navigation row like How to Play, closing
+        this dialog before the sheet opens. */}
+          {onShowRules && (
+            <TouchableRipple
+              onPress={() => {
+                onDismiss()
+                onShowRules()
+              }}
+              style={styles.toggleButton}
+              accessibilityLabel='Rules'
+            >
+              <View style={styles.toggleContent}>
+                <SettingIcon source='information-outline' color={colors.secondary} containerColor={colors.secondaryContainer} />
+                <View style={styles.flexShrink}>
+                  <Text variant='bodyLarge' style={{ color: colors.onSurface }}>
+                    Rules
+                  </Text>
+                  <Text variant='bodySmall' numberOfLines={1} style={{ color: colors.onSurfaceVariant }}>
+                    Every rule of the game
+                  </Text>
+                </View>
+              </View>
+            </TouchableRipple>
+          )}
+
+          {/* The Profiles screen, one tap from any cog (Jay, 2026-11-20): who plays is chosen on a
+        seat, but adding, renaming and retagging people shouldn't need a trip through a setup
+        screen to find. A navigation row like How to Play, so it sits with it, and it closes
+        this dialog before the screen opens. */}
+          {onShowProfiles && (
+            <TouchableRipple
+              onPress={() => {
+                onDismiss()
+                onShowProfiles()
+              }}
+              style={styles.toggleButton}
+              accessibilityLabel={`${profilesRow.label}, ${profilesRow.caption}`}
+            >
+              <View style={styles.toggleContent}>
+                <SettingIcon source={profilesRow.icon ?? DEFAULT_PROFILES_ROW.icon!} color={colors.secondary} containerColor={colors.secondaryContainer} />
+                <View style={styles.flexShrink}>
+                  <Text variant='bodyLarge' style={{ color: colors.onSurface }}>
+                    {profilesRow.label}
+                  </Text>
+                  <Text variant='bodySmall' numberOfLines={1} style={{ color: colors.onSurfaceVariant }}>
+                    {profilesRow.caption}
+                  </Text>
+                </View>
+              </View>
+            </TouchableRipple>
+          )}
+        </View>
+      )}
+
+      {showAppearance && (
+        <View style={styles.section}>
+          <Text variant='labelMedium' style={[styles.sectionLabel, { color: colors.onSurfaceVariant }, lettering]}>
+            APPEARANCE
+          </Text>
+          <AutoAppearancePicker showLabels={false} segmentedButtons={SegmentedButtons} />
+          {/* Blur (Jay, 2026-10-15): one fleet-wide switch for auto-paper's own `blur` setting,
+          which every blur-capable surface follows on its own (this sheet, and the
+          OverlayCard behind ConfirmDialog, UpdateDialog and the guide). Off, or wherever
+          blur can't happen, those surfaces paint the theme's raised surface instead. So the
+          row only shows where turning it on would change something: not on Android
+          (auto-paper's BlurView needs a blur target there, which these cards don't have) and
+          not in an app that never handed expo-blur to auto-paper's Provider. */}
+          {showBlur && (
+            <TouchableRipple onPress={() => setThemeSettings({ blur: !themeSettings.blur })} style={styles.toggleButton} accessibilityLabel={`Blur ${themeSettings.blur ? 'on' : 'off'}`}>
+              <View style={styles.toggleContent}>
+                <SettingIcon source={themeSettings.blur ? 'blur' : 'blur-off'} color={themeSettings.blur ? colors.tertiary : colors.onSurfaceVariant} containerColor={themeSettings.blur ? colors.tertiaryContainer : colors.surfaceVariant} />
+                {/* The one-word label alone didn't say what blurs (Jay, 2026-10-15). One line
+                  even on a 360pt phone (216pt of room). */}
+                <View style={styles.flexShrink}>
+                  <Text variant='bodyLarge' style={{ color: colors.onSurface }}>
+                    Blur
+                  </Text>
+                  <Text variant='bodySmall' numberOfLines={1} style={{ color: colors.onSurfaceVariant }}>
+                    Frost behind dialogs
+                  </Text>
+                </View>
+              </View>
+            </TouchableRipple>
+          )}
+        </View>
+      )}
+
+      {children}
+
+      {/* The app's own pages, last of the settings and over the version, where people look for them. The trailing icon says a
+      row leaves the app, unlike How to Play and Profiles, and Settings stays open behind the browser. */}
+      {aboutLinks.length > 0 && (
+        <View style={styles.toggleGroup}>
+          <Text variant='labelMedium' style={[styles.sectionLabel, styles.toggleGroupLabel, { color: colors.onSurfaceVariant }, lettering]}>
+            ABOUT
+          </Text>
+          {aboutLinks.map(({ key, label, caption, icon }) => (
+            <TouchableRipple key={key} onPress={() => void openLink(links![key]!)} style={styles.toggleButton} accessibilityRole='link' accessibilityLabel={label} accessibilityHint='Opens in your browser'>
+              <View style={styles.toggleContent}>
+                <SettingIcon source={icon} color={colors.secondary} containerColor={colors.secondaryContainer} />
+                <View style={styles.linkText}>
+                  <Text variant='bodyLarge' style={{ color: colors.onSurface }}>
+                    {label}
+                  </Text>
+                  <Text variant='bodySmall' numberOfLines={1} style={{ color: colors.onSurfaceVariant }}>
+                    {caption}
+                  </Text>
+                </View>
+                <Icon source='open-in-new' size={18} color={colors.onSurfaceVariant} />
+              </View>
+            </TouchableRipple>
+          ))}
+        </View>
+      )}
+
+      {/* Native only (a web build has no OTA update concept at all, desktop or mobile browser
+      alike) - hideUpdateCheck can hide it there too, for a native app that isn't wired up
+      for EAS/OTA updates at all. */}
+      {showUpdateCheck && (
+        <View style={styles.section}>
+          <Text variant='labelMedium' style={[styles.sectionLabel, { color: colors.onSurfaceVariant }, lettering]}>
+            VERSION {version}
+            {updateReady ? ' · UPDATE READY' : ''}
+          </Text>
+          <Button mode='outlined' onPress={check} loading={checking} disabled={checking}>
+            Check for Updates
+          </Button>
+        </View>
+      )}
+    </View>
+  )
 
   // The whole output goes through one Portal to the root, into a pass-through ScreenFrame with its own
   // Portal.Host, and the Dialog and the two ConfirmDialogs below portal into THAT host, so the sheet
@@ -194,294 +523,41 @@ export function BaseSettingsDialog({ visible, onDismiss, version, deferBottomEdg
   return (
     <Portal>
       <ScreenFrame portalHost passThrough>
-        {/* A game's own dialog surface (DialogSurface.tsx) goes in first, behind the rows, as on every OverlayCard. */}
-        <Dialog visible={visible} onDismiss={onDismiss} blur={ownSurface ? false : undefined} style={[styles.dialog, { width: sheetWidth }]}>
-          <DialogSurfaceLayer radius={(isV3 ? 7 : 1) * roundness} />
-          {/* react-native-paper's Dialog.ScrollArea has a fixed 24px marginBottom baked in (meant to
-            reserve room for a Dialog.Actions row below it) - overridden to 0: the Done row below
-            carries its own spacing. It is the sheet's first child, so it runs to the card's top edge. */}
-          <Dialog.ScrollArea style={styles.scrollArea}>
-            <FadingScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-              {/* The fleet's one dialog header and Done button (DialogHeader, overlayActionStyles' single
-                button), so the sheet reads as one family with ConfirmDialog, the guide and every app's
-                result cards (Jay, 2026-10-15). The header scrolls away with the rows, so a long sheet
-                gives them the whole card once scrolled; Done stays pinned below. Tapping outside still
-                closes it too. */}
-              <DialogHeader icon='cog' title='Settings' {...accentHeaderProps(accent)} />
-              <View style={styles.content}>
-                {hasLeading && leading}
-                {/* Grouped tightly together (styles.toggleGroup's small internal gap, not the 24px gap
-                between sections below) - same bare-row shape for all of them, no segmented control
-                and no section heading (each row's own label already says what it is). Haptics only
-                joins on native - there's nothing for it to control on web. */}
-                {hasToggles && (
-                  <View style={styles.toggleGroup}>
-                    {/* Unlabeled while it opens the sheet (each row's own label says what it is); labeled
-                  once an app's leading sections sit above it, like every other section after a gap. */}
-                    {hasLeading && (
-                      <Text variant='labelMedium' style={[styles.sectionLabel, styles.toggleGroupLabel, { color: colors.onSurfaceVariant }, lettering]}>
-                        GENERAL
-                      </Text>
-                    )}
-                    {/* iOS and Android. On iOS the app mirrors it into UserDefaults for
-                  @tastic/edge-guard's config plugin swizzle to read, guarding the top (Notification
-                  Center/Control Center) and the bottom (home-indicator swipe, incidentally
-                  Reachability too). On Android the app hands it to edge-guard's
-                  edgeGuardScreenOptions, which hides the system bars on the play screen in sticky
-                  immersive mode, so a swipe from any edge only brings them back for a moment. Either
-                  way it's the same "Require second swipe". Off by default: a deliberate opt-in for
-                  whoever's actually hit an accidental-swipe-near-an-edge problem mid-game and come
-                  looking for a fix, not a surprise every player gets by default. */}
-                    {showEdgeGuard && (
-                      <TouchableRipple onPress={() => onDeferBottomEdgeGestures!(!deferBottomEdgeGestures)} style={styles.toggleButton} accessibilityLabel={`Edge guard ${deferBottomEdgeGestures ? 'on' : 'off'}`}>
-                        <View style={styles.toggleContent}>
-                          <SettingIcon source={deferBottomEdgeGestures ? 'shield-check-outline' : 'shield-off-outline'} color={deferBottomEdgeGestures ? colors.tertiary : colors.onSurfaceVariant} containerColor={deferBottomEdgeGestures ? colors.tertiaryContainer : colors.surfaceVariant} />
-                          <View style={styles.flexShrink}>
-                            <Text variant='bodyLarge' style={{ color: colors.onSurface }}>
-                              Edge Guard
-                            </Text>
-                            <Text variant='bodySmall' numberOfLines={1} style={{ color: colors.onSurfaceVariant }}>
-                              Require second swipe
-                            </Text>
-                          </View>
-                        </View>
-                      </TouchableRipple>
-                    )}
-
-                    {/* The app's own useKeepAwake('game') does the keeping awake; this only flips the shared setting. */}
-                    {showKeepAwake && (
-                      <TouchableRipple onPress={() => setKeepAwakeSettings({ enabled: !keepAwakeSettings.enabled })} style={styles.toggleButton} accessibilityLabel={`Keep awake ${keepAwakeSettings.enabled ? 'on' : 'off'}`}>
-                        <View style={styles.toggleContent}>
-                          <SettingIcon source={keepAwakeSettings.enabled ? 'eye' : 'eye-closed'} color={keepAwakeSettings.enabled ? colors.tertiary : colors.onSurfaceVariant} containerColor={keepAwakeSettings.enabled ? colors.tertiaryContainer : colors.surfaceVariant} />
-                          <View style={styles.flexShrink}>
-                            <Text variant='bodyLarge' style={{ color: colors.onSurface }}>
-                              Keep Awake
-                            </Text>
-                            <Text variant='bodySmall' numberOfLines={1} style={{ color: colors.onSurfaceVariant }}>
-                              Stop auto-lock mid-match
-                            </Text>
-                          </View>
-                        </View>
-                      </TouchableRipple>
-                    )}
-
-                    {/* Side by side, not stacked - neither needs a full row's width (single-line label,
-                  no description under it the way Edge Guard has), so sharing one row reads
-                  just as clearly and takes half the vertical space. toggleRow carries the same
-                  edge-alignment negative margin toggleButton normally carries itself; the buttons
-                  inside it use toggleButtonInRow (flex: 1) instead so the two don't double up on it.
-                  The row itself only renders when at least one of the two will - an empty flex row
-                  still eats its own gap/margin otherwise. */}
-                    {(showSound || showMusic || showHaptics) && (
-                      <View style={styles.toggleRow}>
-                        {showSound && (
-                          <TouchableRipple
-                            soundDisabled
-                            onPress={() => {
-                              const enabled = !soundSettings.enabled
-                              setSoundSettings({ enabled })
-                              if (enabled) sound.selection?.()
-                            }}
-                            style={styles.toggleButtonInRow}
-                            accessibilityLabel={`Sound ${soundSettings.enabled ? 'on' : 'off'}`}
-                          >
-                            <View style={styles.toggleContent}>
-                              <SettingIcon source={soundSettings.enabled ? 'volume-high' : 'volume-off'} color={soundSettings.enabled ? colors.tertiary : colors.onSurfaceVariant} containerColor={soundSettings.enabled ? colors.tertiaryContainer : colors.surfaceVariant} />
-                              <Text variant='bodyLarge' style={{ color: colors.onSurface }}>
-                                Sound
-                              </Text>
-                            </View>
-                          </TouchableRipple>
-                        )}
-
-                        {/* Music has its own setting, apart from Sound (feedback-press's useMusic plays only
-                      while it's on). No sound of its own when switched on: the music fading in is
-                      the confirmation. */}
-                        {showMusic && (
-                          <TouchableRipple onPress={() => setMusicSettings({ enabled: !musicSettings.enabled })} style={styles.toggleButtonInRow} accessibilityLabel={`Music ${musicSettings.enabled ? 'on' : 'off'}`}>
-                            <View style={styles.toggleContent}>
-                              <SettingIcon source={musicSettings.enabled ? 'music' : 'music-off'} color={musicSettings.enabled ? colors.tertiary : colors.onSurfaceVariant} containerColor={musicSettings.enabled ? colors.tertiaryContainer : colors.surfaceVariant} />
-                              <Text variant='bodyLarge' style={{ color: colors.onSurface }}>
-                                Music
-                              </Text>
-                            </View>
-                          </TouchableRipple>
-                        )}
-
-                        {/* Already native-only (see showHaptics's own definition) - hideHaptics can hide
-                      it there too, for a game that's deliberately silent on vibration. */}
-                        {showHaptics && (
-                          <TouchableRipple
-                            hapticDisabled
-                            onPress={() => {
-                              const vibrate = !hapticSettings.vibrate
-                              setHapticSettings({ vibrate })
-                              if (vibrate) forceHapticFeedback()
-                            }}
-                            style={styles.toggleButtonInRow}
-                            accessibilityLabel={`Haptics ${hapticSettings.vibrate ? 'on' : 'off'}`}
-                          >
-                            <View style={styles.toggleContent}>
-                              <SettingIcon source={hapticSettings.vibrate ? 'vibrate' : 'vibrate-off'} color={hapticSettings.vibrate ? colors.tertiary : colors.onSurfaceVariant} containerColor={hapticSettings.vibrate ? colors.tertiaryContainer : colors.surfaceVariant} />
-                              <Text variant='bodyLarge' style={{ color: colors.onSurface }}>
-                                Haptics
-                              </Text>
-                            </View>
-                          </TouchableRipple>
-                        )}
-                      </View>
-                    )}
-
-                    {/* iOS's silent mode mutes Sound and Music: feedback-press plays them in the ambient audio
-                  session, the convention for game sounds. A player who doesn't know that thinks the sound
-                  is broken (Jay, HexFleet, 2026-11-15), and iOS gives apps no reliable way to read the
-                  switch, so the rows can't show it themselves; this says so under them, always, on iOS.
-                  Android's silent mode leaves media playing, and the web has none. */}
-                    {silentNote && (
-                      <Text variant='bodySmall' style={[styles.silentNote, { color: colors.onSurfaceVariant }]}>
-                        {silentNote}
-                      </Text>
-                    )}
-
-                    {/* Not a toggle, but it reads like one of the rows above and belongs with them rather than
-                  down in `children` (which sits below Appearance) - this is the "replay the intro"
-                  entry point every game's own how-to-play flow shares. Dismisses this dialog first so
-                  the guide's own overlay never opens on top of a still-visible Settings card. */}
-                    {onShowHowToPlay && (
-                      <TouchableRipple
-                        onPress={() => {
-                          onDismiss()
-                          onShowHowToPlay()
-                        }}
-                        style={styles.toggleButton}
-                        accessibilityLabel='How to Play'
-                      >
-                        <View style={styles.toggleContent}>
-                          <SettingIcon source='help-circle-outline' color={colors.secondary} containerColor={colors.secondaryContainer} />
-                          <View style={styles.flexShrink}>
-                            <Text variant='bodyLarge' style={{ color: colors.onSurface }}>
-                              How to Play
-                            </Text>
-                            <Text variant='bodySmall' numberOfLines={1} style={{ color: colors.onSurfaceVariant }}>
-                              Replay quick intro
-                            </Text>
-                          </View>
-                        </View>
-                      </TouchableRipple>
-                    )}
-
-                    {/* The game's full rules, beside its quick intro: a navigation row like How to Play, closing
-                  this dialog before the sheet opens. */}
-                    {onShowRules && (
-                      <TouchableRipple
-                        onPress={() => {
-                          onDismiss()
-                          onShowRules()
-                        }}
-                        style={styles.toggleButton}
-                        accessibilityLabel='Rules'
-                      >
-                        <View style={styles.toggleContent}>
-                          <SettingIcon source='information-outline' color={colors.secondary} containerColor={colors.secondaryContainer} />
-                          <View style={styles.flexShrink}>
-                            <Text variant='bodyLarge' style={{ color: colors.onSurface }}>
-                              Rules
-                            </Text>
-                            <Text variant='bodySmall' numberOfLines={1} style={{ color: colors.onSurfaceVariant }}>
-                              Every rule of the game
-                            </Text>
-                          </View>
-                        </View>
-                      </TouchableRipple>
-                    )}
-
-                    {/* The Profiles screen, one tap from any cog (Jay, 2026-11-20): who plays is chosen on a
-                  seat, but adding, renaming and retagging people shouldn't need a trip through a setup
-                  screen to find. A navigation row like How to Play, so it sits with it, and it closes
-                  this dialog before the screen opens. */}
-                    {onShowProfiles && (
-                      <TouchableRipple
-                        onPress={() => {
-                          onDismiss()
-                          onShowProfiles()
-                        }}
-                        style={styles.toggleButton}
-                        accessibilityLabel={`${profilesRow.label}, ${profilesRow.caption}`}
-                      >
-                        <View style={styles.toggleContent}>
-                          <SettingIcon source={profilesRow.icon ?? DEFAULT_PROFILES_ROW.icon!} color={colors.secondary} containerColor={colors.secondaryContainer} />
-                          <View style={styles.flexShrink}>
-                            <Text variant='bodyLarge' style={{ color: colors.onSurface }}>
-                              {profilesRow.label}
-                            </Text>
-                            <Text variant='bodySmall' numberOfLines={1} style={{ color: colors.onSurfaceVariant }}>
-                              {profilesRow.caption}
-                            </Text>
-                          </View>
-                        </View>
-                      </TouchableRipple>
-                    )}
-                  </View>
-                )}
-
-                {showAppearance && (
-                  <View style={styles.section}>
-                    <Text variant='labelMedium' style={[styles.sectionLabel, { color: colors.onSurfaceVariant }, lettering]}>
-                      APPEARANCE
-                    </Text>
-                    <AutoAppearancePicker showLabels={false} segmentedButtons={SegmentedButtons} />
-                    {/* Blur (Jay, 2026-10-15): one fleet-wide switch for auto-paper's own `blur` setting,
-                    which every blur-capable surface follows on its own (this sheet, and the
-                    OverlayCard behind ConfirmDialog, UpdateDialog and the guide). Off, or wherever
-                    blur can't happen, those surfaces paint the theme's raised surface instead. So the
-                    row only shows where turning it on would change something: not on Android
-                    (auto-paper's BlurView needs a blur target there, which these cards don't have) and
-                    not in an app that never handed expo-blur to auto-paper's Provider. */}
-                    {showBlur && (
-                      <TouchableRipple onPress={() => setThemeSettings({ blur: !themeSettings.blur })} style={styles.toggleButton} accessibilityLabel={`Blur ${themeSettings.blur ? 'on' : 'off'}`}>
-                        <View style={styles.toggleContent}>
-                          <SettingIcon source={themeSettings.blur ? 'blur' : 'blur-off'} color={themeSettings.blur ? colors.tertiary : colors.onSurfaceVariant} containerColor={themeSettings.blur ? colors.tertiaryContainer : colors.surfaceVariant} />
-                          {/* The one-word label alone didn't say what blurs (Jay, 2026-10-15). One line
-                            even on a 360pt phone (216pt of room). */}
-                          <View style={styles.flexShrink}>
-                            <Text variant='bodyLarge' style={{ color: colors.onSurface }}>
-                              Blur
-                            </Text>
-                            <Text variant='bodySmall' numberOfLines={1} style={{ color: colors.onSurfaceVariant }}>
-                              Frost behind dialogs
-                            </Text>
-                          </View>
-                        </View>
-                      </TouchableRipple>
-                    )}
-                  </View>
-                )}
-
-                {children}
-
-                {/* Native only (a web build has no OTA update concept at all, desktop or mobile browser
-                alike) - hideUpdateCheck can hide it there too, for a native app that isn't wired up
-                for EAS/OTA updates at all. */}
-                {showUpdateCheck && (
-                  <View style={styles.section}>
-                    <Text variant='labelMedium' style={[styles.sectionLabel, { color: colors.onSurfaceVariant }, lettering]}>
-                      VERSION {version}
-                      {updateReady ? ' · UPDATE READY' : ''}
-                    </Text>
-                    <Button mode='outlined' onPress={check} loading={checking} disabled={checking}>
-                      Check for Updates
-                    </Button>
-                  </View>
-                )}
-              </View>
-            </FadingScrollView>
-          </Dialog.ScrollArea>
-          <View style={[overlayActionStyles.actions, styles.footer]}>
-            <Button mode='contained' onPress={onDismiss} style={overlayActionStyles.actionButtonSingle} buttonColor={accent.fill} textColor={accent.onFill}>
-              Done
-            </Button>
-          </View>
-        </Dialog>
+        {page ? (
+          // The dialog's own layer with its card stretched over the whole window, status bar and home indicator included, so the page
+          // fades, takes Android's back button and closes as the dialog does. Never blurred: what's behind it is a whole screen.
+          <Dialog visible={visible} onDismiss={onDismiss} blur={false} style={[styles.page, { bottom: -insets.bottom, maxWidth: window.width, top: -insets.top, width: window.width }]}>
+            {/* The page every game's Stats is: Back beside the title, or in the corner of a window wider than tall. On the theme's
+              surface, which the dialog is on, so an app's own rows read the same on both. */}
+            <BaseStatsScreen title='Settings' onBack={onDismiss} hitSlop={4} insets={insets} maxContentWidth={PAGE_MAX_WIDTH} fg={colors.onSurface} bg={colors.surface}>
+              <View style={styles.pageRows}>{rows}</View>
+            </BaseStatsScreen>
+          </Dialog>
+        ) : (
+          <Dialog visible={visible} onDismiss={onDismiss} blur={ownSurface ? false : undefined} style={[styles.dialog, { width: sheetWidth }]}>
+            {/* A game's own dialog surface (DialogSurface.tsx) goes in first, behind the rows, as on every OverlayCard. */}
+            <DialogSurfaceLayer radius={(isV3 ? 7 : 1) * roundness} />
+            {/* react-native-paper's Dialog.ScrollArea has a fixed 24px marginBottom baked in (meant to
+              reserve room for a Dialog.Actions row below it) - overridden to 0: the Done row below
+              carries its own spacing. It is the sheet's first child, so it runs to the card's top edge. */}
+            <Dialog.ScrollArea style={styles.scrollArea}>
+              <FadingScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+                {/* The fleet's one dialog header and Done button (DialogHeader, overlayActionStyles' single
+                  button), so the sheet reads as one family with ConfirmDialog, the guide and every app's
+                  result cards (Jay, 2026-10-15). The header scrolls away with the rows, so a long sheet
+                  gives them the whole card once scrolled; Done stays pinned below. Tapping outside still
+                  closes it too. */}
+                <DialogHeader icon='cog' title='Settings' {...accentHeaderProps(accent)} />
+                {rows}
+              </FadingScrollView>
+            </Dialog.ScrollArea>
+            <View style={[overlayActionStyles.actions, styles.footer]}>
+              <Button mode='contained' onPress={onDismiss} style={overlayActionStyles.actionButtonSingle} buttonColor={accent.fill} textColor={accent.onFill}>
+                Done
+              </Button>
+            </View>
+          </Dialog>
+        )}
         <ConfirmDialog visible={!!updateManifest} title='Update Available' message={updateManifestDate ? releasedLabel(updateManifestDate) : ''} confirmLabel='Restart' cancelLabel='Later' icon='update' onConfirm={() => respondToUpdateConfirm(true)} onCancel={() => respondToUpdateConfirm(false)} />
         {/* onCancel with no cancelLabel adds no button: it's only so Android back dismisses the
             message the way OK does (ConfirmDialog consumes back either way). */}
@@ -493,6 +569,9 @@ export function BaseSettingsDialog({ visible, onDismiss, version, deferBottomEdg
 
 // The backdrop gutter every overlay card keeps from the screen's edges.
 const SHEET_GUTTER = 24
+
+// The page's column, padding included: the Stats and Profiles screens' in a window wider than tall, and its rows' own in any other.
+const PAGE_MAX_WIDTH = 640
 
 // How far a toggle row's highlight reaches past its icon and its words on each side.
 const ROW_REACH = 12
@@ -516,6 +595,24 @@ const styles = StyleSheet.create({
   footer: {
     paddingBottom: 24,
     paddingHorizontal: 24
+  },
+  // Fills the row, so the icon that says it leaves the app stands at the row's end.
+  linkText: {
+    flex: 1
+  },
+  // Out of the dialog wrapper's padding and past the card's 400 cap, rounded corners and all. `stretch` undoes the card's own centering:
+  // on the web an absolute box with any other alignment is as tall as its content, whatever its top and bottom, and nothing scrolled. Its
+  // width is the window's in points (above): React Native takes a percentage on an absolute box from inside its parent's padding.
+  page: {
+    alignSelf: 'stretch',
+    borderRadius: 0,
+    left: 0,
+    position: 'absolute'
+  },
+  pageRows: {
+    alignSelf: 'center',
+    maxWidth: PAGE_MAX_WIDTH,
+    width: '100%'
   },
   // No hairline dividers above and below the scroll area (Paper's MD2-era borders): none of the
   // fleet's other dialogs draws one, so the sheet matches them (Jay, 2026-10-15). Half the card's 24pt

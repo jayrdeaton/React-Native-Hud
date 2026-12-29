@@ -229,7 +229,7 @@ corner of the screen.
 - **`PressAwayOverlay`**: an invisible full-bleed tap-catcher for press-away-to-close. This is the
   one piece that needs care in a split-screen layout - see below.
 - **`BaseSettingsDialog`** / **`BaseStatsScreen`** / **`ConfirmDialog`** - shared shells for the
-  settings sheet, an achievements/stats screen, and a plain confirm-or-cancel dialog, each factored
+  settings sheet (or full page), an achievements/stats screen, and a plain confirm-or-cancel dialog, each factored
   out after being independently copied into several games. `BaseStatsScreen`'s title takes a game's own lettering (`titleStyle`, over `titleVariant`). `BaseStatsScreen`'s header arrow is labeled 'Back' for screen readers (`backLabel` to change
   it) and takes the same opt-in `hitSlop` as `CornerActionButtons`. In a window wider than tall it has no
   header band: the arrow stands in the window's corner, beside a page that runs its whole height, with the
@@ -431,6 +431,41 @@ On iOS a line under the Sound, Music and Haptics row says that silent mode mutes
 silent mode mutes them; a player who doesn't know that takes the sound for broken, and iOS gives apps
 no reliable way to read the switch, so the rows can't grey themselves out. Always shown on iOS while
 either row is, never on Android (its silent mode leaves media playing) or the web.
+
+`presentation='page'` (0.54.0+) fills the window instead of opening a card over the screen, for an app with
+more settings than a card should scroll through:
+
+```tsx
+<BaseSettingsDialog presentation='page' visible={open} onDismiss={close} version={release.otaVersion} />
+```
+
+It has the same rows in the same order, on `BaseStatsScreen`'s layout: a Back arrow beside the title in
+place of Done, and in a window wider than tall the arrow in the corner with the rows in a 640pt column.
+It still opens and closes with `visible` and `onDismiss`, over whatever screen it's opened from, so it
+needs no route and a game in play stays mounted under it. Android's back button closes it. The default is
+`'dialog'`. The page runs under the status bar on the theme's `surface`, so an app whose status bar is
+styled for something else (light text over a dark table, in light mode) has to restyle it while the page
+is up; `@tastic/shell` does that for its packs.
+
+`links` (0.54.0+) adds an ABOUT section under the app's own sections, over the version, with a row for
+each page given: More Games, Support and Privacy Policy. A row opens its page in the browser (a new tab
+on the web, so a game in play stays where it is) and Settings stays open behind it. If nothing on the
+device can open a web page, a card gives the address instead. Leave a page out to hide its row, or
+`links` to hide the section. Pass at least `privacy`: the App Store requires a link to the privacy policy
+inside the app as well as in its listing (guideline 5.1.1(i)).
+
+```tsx
+<BaseSettingsDialog
+  // ...
+  links={{
+    moreGames: 'https://games.example.com',
+    support: 'https://games.example.com/support',
+    privacy: 'https://games.example.com/privacy'
+  }}
+/>
+```
+
+The type is exported as `SettingsLinks`, from the main entry and `./chrome`.
 
 A game's own settings go in two slots. `children` renders between Appearance and Check for Updates
 (board options, CPU difficulty, a stats backup). `leading` (0.29.0+) renders first, above every shared
