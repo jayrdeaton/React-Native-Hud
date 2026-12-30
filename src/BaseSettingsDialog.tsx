@@ -15,9 +15,9 @@ import { DialogHeader } from './DialogHeader'
 import { DialogSurfaceLayer, useDialogSurface } from './DialogSurface'
 import { useLettering } from './Lettering'
 import { overlayActionStyles, overlayStyles } from './overlayCard'
+import { releasedLabel } from './releasedLabel'
 import { ScreenFrame } from './ScreenFrame'
 import { SettingIcon } from './SettingIcon'
-import { releasedLabel } from './UpdateDialog'
 import { useUpdateConfirmBridge } from './useUpdateConfirmBridge'
 
 // What the Profiles row says (BaseSettingsDialogProps.profilesRow): a label over a caption, and its icon
@@ -171,8 +171,8 @@ export function BaseSettingsDialog({ visible, onDismiss, presentation = 'dialog'
   // its own useUpdater() instance; a second instance with autoCheck's default (true) would set up a
   // second AppState listener and double every foreground-resume update check. This instance only
   // ever checks on an explicit tap of the button below. Deliberately its own useUpdater() instance
-  // rather than rendering UpdateDialog directly here, for the same reason - UpdateDialog owns a
-  // second AppState listener of its own.
+  // rather than sharing UpdateToast's, for the same reason, and because this one asks: a check made by
+  // hand gets a Restart/Later card where UpdateToast only says an update is ready.
   const { manifest: updateManifest, onConfirm: onUpdateConfirm, respond: respondToUpdateConfirm } = useUpdateConfirmBridge()
   const { check, checking, updateReady } = useUpdater({
     autoCheck: false,
@@ -443,7 +443,7 @@ export function BaseSettingsDialog({ visible, onDismiss, presentation = 'dialog'
           <AutoAppearancePicker showLabels={false} segmentedButtons={SegmentedButtons} />
           {/* Blur (Jay, 2026-10-15): one fleet-wide switch for auto-paper's own `blur` setting,
           which every blur-capable surface follows on its own (this sheet, and the
-          OverlayCard behind ConfirmDialog, UpdateDialog and the guide). Off, or wherever
+          OverlayCard behind ConfirmDialog and the guide). Off, or wherever
           blur can't happen, those surfaces paint the theme's raised surface instead. So the
           row only shows where turning it on would change something: not on Android
           (auto-paper's BlurView needs a blur target there, which these cards don't have) and

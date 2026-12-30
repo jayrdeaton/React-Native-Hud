@@ -64,9 +64,9 @@ Each component is one file in `src/`, named after it. Beyond those:
 | Entry | For | May import |
 | --- | --- | --- |
 | `.` | An app with every peer | Anything |
-| `./chrome` | Dialogs, Settings, stats and popovers, with no Skia, profile or split-screen | `react`, `react-native`, Paper, Reanimated, safe-area-context, auto-paper, `@rific/core`, feedback-press, updater, `@tastic/core`. Achievements as a type only. |
+| `./chrome` | Dialogs, Settings, stats and popovers, with no Skia, profile or split-screen | `react`, `react-native`, Paper, Reanimated, safe-area-context, auto-paper, `@rific/core`, feedback-press, toaster, updater, `@tastic/core`. Achievements as a type only. |
 | `./guide` | How to Play alone | `react`, `react-native`, Paper, Reanimated, auto-paper, feedback-press |
-| `./lobby` | A loadout with no Skia | What `./chrome` may, less `@rific/core`, updater and achievements, plus profile and split-screen |
+| `./lobby` | A loadout with no Skia | What `./chrome` may, less `@rific/core`, toaster, updater and achievements, plus profile and split-screen |
 | `./skia` | An app's Skia host files | `react` only. Skia's `/src/web` only from the `.web` file. |
 
 - **The boundaries are tested.** `chromeImports`, `guideImports`, `lobbyImports` and `skiaImports` walk each entry's real imports. The unit tests mock every peer, so without these a slip would only show as an app that won't bundle. CardTastic and AlphaTastic have no Skia.
@@ -78,7 +78,7 @@ Each component is one file in `src/`, named after it. Beyond those:
 
 - `src/index.ts` and the four entries' own `index.ts` are the list. A new component for a game without Skia goes in `./chrome` or `./lobby` too.
 - `TriggerGauge` is never exported, only its props type. Exporting it would load Skia for everyone who imports the main entry. `TriggerGaugeHost` is the one way to draw it.
-- Nothing is bundled. Core, profile, split-screen, achievements, updater and Skia are optional peers, so a light app can leave them out. The rest are required.
+- Nothing is bundled. Core, profile, split-screen, achievements, toaster, updater and Skia are optional peers, so a light app can leave them out. The rest are required.
 - A floor goes up only for something the source uses, and the README's table goes up with it. `.npmrc` sets `legacy-peer-deps`, so npm installs no peers by itself.
 
 ## Skia
@@ -141,7 +141,8 @@ Notes: `notes/dialogs.md`.
 - **`DialogSurfaceProvider`** puts a game's own surface behind every card, with no blur under it.
 - **`DialogAccentProvider`** gives the player's color as they picked it. A Portal is drawn outside the provider, so a dialog reads the accent itself and hands it to its header with `accentHeaderProps`.
 - **`useQuitConfirmation(hasProgress, onConfirmedBack)`:** `hasProgress` stays a function, read when back is pressed. A plain value makes a loop with the game's own pause. The hook draws no dialog.
-- Both update prompts say when the update came out through `releasedLabel`.
+- **An update that arrives by itself is a toast, never a dialog** (Jay: a dialog is "blocking and annoying if youre in a game"). `UpdateToast` is the one every app mounts, and its `hold` keeps it quiet during a match. No opt-in, and no way back to a dialog.
+- Settings' Check for Updates still asks in a `ConfirmDialog`, since there the player asked. It says when the update came out through `releasedLabel`.
 - **Tried and dropped:** a frosted footer behind Done. A scrolling dialog uses auto-paper's `FadingScrollView`.
 
 ## Settings
@@ -160,7 +161,7 @@ Notes: `notes/settings.md`.
 - **`links` is the ABOUT section:** More Games, Support and Privacy Policy, opened with `Linking.openURL`. It links to a page that lists the games, never to a list of them (Jay). The addresses are the app's: none of ours goes in this package.
 - Every press goes through feedback-press, the Appearance picker's segments too.
 - **How it's mounted:** one Portal holding a `ScreenFrame` with a portal host of its own, from the first open on and then kept, so the closing fade plays and its confirms open above it. The page's width is the window's in points, not a percentage.
-- Its `useUpdater` has `autoCheck: false`, since the app's own already checks.
+- Its `useUpdater` has `autoCheck: false`, since the app's `UpdateToast` already checks.
 
 ## How to Play
 
@@ -230,7 +231,7 @@ The shared `@infinitetoken/eslint-config/react-native` preset and its Prettier c
 Every section title this file had before 2026-12-29, by the file in `.claude/notes/` that has it now.
 
 - **`architecture-and-tests.md`:** Architecture; Source files (`src/`); Public API; Testing; Code Style
-- **`dialogs.md`:** `useQuitConfirmation`; Overlay cards follow the theme and the Blur setting; One family of dialogs; SecondaryButton; Dialog icon color; Quiet dialog headers; The update prompt's release time; Every dialog's header is compact; A game's own dialog surface: `DialogSurfaceProvider`; The dialogs in the color as picked: `DialogAccentProvider`
+- **`dialogs.md`:** `useQuitConfirmation`; Overlay cards follow the theme and the Blur setting; One family of dialogs; SecondaryButton; Dialog icon color; Quiet dialog headers; The update prompt's release time; Every dialog's header is compact; A game's own dialog surface: `DialogSurfaceProvider`; The dialogs in the color as picked: `DialogAccentProvider`; The update prompt is a toast: `UpdateToast`
 - **`entries.md`:** The chrome subpath - `@tastic/hud/chrome`; The lobby subpath - `@tastic/hud/lobby`
 - **`guide.md`:** The guide subpath - `@tastic/hud/guide`; How to Play card titles in the title lettering
 - **`option-dials.md`:** Option menus name themselves, and staticIcon; Settings as a list with one person, dials when people share the screen; Dial measurements, exported; A game's own menus and dials: `MenuSurfaceProvider` and `DialFaceProvider`

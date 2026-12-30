@@ -243,13 +243,25 @@ corner of the screen.
   open the page holds still on Android, so its row can't scroll away and take it. On Android, back while a
   `ConfirmDialog` is open calls its `onCancel` and goes no further (with no `onCancel`, it does
   nothing), so it never reaches the screen underneath.
-- **`UpdateDialog`**: a drop-in background updater. Mount it once (an app's root layout): it runs its
-  own `@rific/updater` `useUpdater()` and, when an update is found, shows a `ConfirmDialog` ("Update
-  Available", Restart or Later) instead of the updater's default `Alert`. The message says when the
-  update was released the way a person would, to the minute in the device's own locale: "Released
-  today at 10:18 AM", "Released yesterday at 4:05 PM", "Released Nov 14 at 9:30 AM", with the year only
-  when it isn't this one (0.33.2+). Props: `autoCheck` and `autoPrompt` (both default `true`, passed
-  to `useUpdater`) and `onError`.
+- **`UpdateToast`** (0.55.0+): a drop-in background updater. Mount it once, inside `@rific/toaster`'s
+  `ToastProvider` (an app's root layout, beside its `Toaster`). It runs its own `@rific/updater`
+  `useUpdater()`: an update downloads quietly, on launch and on coming back to the app, then a toast says
+  "Update Ready" for 15 seconds and a tap on it restarts the app into the update. One that isn't tapped
+  loads on the next fresh launch by itself, and each update is said once. Its one prop is `hold`: true
+  while a match is on, it says nothing, takes down a toast that's already up, and says it once `hold` is
+  false again, so a stray tap can't restart the app in the middle of a game. A failed restart is said in
+  a toast too (the toaster's `useUpdateErrorToast`). It replaces `UpdateDialog`, a Restart/Later dialog
+  that opened over whatever was on the screen.
+
+  ```tsx
+  import { UpdateToast } from '@tastic/hud/chrome'
+
+  <ToastProvider paper={RNPaper}>
+    <App />
+    <Toaster position='top' />
+    <UpdateToast hold={inMatch} />
+  </ToastProvider>
+  ```
 - **`OverlayCard`** / **`OverlayBackdrop`** / **`useOverlayCardColors`** - the card and dim behind
   `ConfirmDialog` and the how-to-play guide, in the app's own theme colors and blurred when the
   player's Blur setting allows it. See Overlay cards below.
@@ -269,7 +281,7 @@ Up to 0.33 this package followed `@tastic/core`'s drawn rotation (a portrait-loc
 landscape layout turned 90 or -90) and could turn its own pieces. 0.34 removes all of it:
 
 - The `rotation` prop is gone from `SectionedDropdown`, `InlineColorPicker`, `ControlSchemePicker`,
-  `BaseSettingsDialog`, `BaseStatsScreen`, `ConfirmDialog`, `UpdateDialog`, `GuideProvider` and
+  `BaseSettingsDialog`, `BaseStatsScreen`, `ConfirmDialog`, `UpdateDialog` (now `UpdateToast`), `GuideProvider` and
   `HowToPlayDialog`, and `colorRotation` from `PlayerSetupPanel`. Up to 0.33, `SectionedDropdown`,
   `InlineColorPicker`, `BaseSettingsDialog` and `BaseStatsScreen` defaulted to core's `useRotation()`,
   which core 0.15 made always 0 and core 0.18 removes, so this package needs `@tastic/core` 0.15 or
@@ -397,9 +409,10 @@ one up - an adapter that leaves `onUpdateError` unset silently swallows a failed
 instead of surfacing it anywhere, which is a real bug this fleet actually shipped in one app before
 being caught and fixed. If your app has no toast system, route it to whatever your own
 error-surfacing convention is; just don't leave it as a no-op. When the check finds an update, the
-Restart/Later card it opens says when the update was released in the same words as `UpdateDialog`'s
-prompt ("Released today at 10:18 AM"; 0.34.0+, before which it read "Released 11/17/2026 at
-10:18:53 AM").
+Restart/Later card it opens says when the update was released the way a person would, to the minute in
+the device's own locale: "Released today at 10:18 AM", "Released yesterday at 4:05 PM", "Released Nov 14
+at 9:30 AM", with the year only when it isn't this one. An update the app has already downloaded
+(`UpdateToast`) is found here too, so this is where to restart into one whose toast has gone.
 
 A minimal adapter, following the shape every current one uses:
 
@@ -542,7 +555,7 @@ function GameOverCard({ onRestart, onQuit }: { onRestart: () => void; onQuit: ()
   `iconColor`), and the title in the theme's plain text color, in the game's own lettering
   (`titleStyle`, laid over `titleLarge` bold). Color is left only in the small icon and the confirm
   button: for a game where the big colored icon reads as too playful. Settings, every `ConfirmDialog`
-  (`UpdateDialog` included) and the how-to-play guide follow it. With `tone='standard'` the header keeps
+  and the how-to-play guide follow it. With `tone='standard'` the header keeps
   its big icon and accent-colored headline, and `titleStyle` only letters the title (a pack's title
   font, AlphaTastic's); the accent always wins over a color in it. Without the provider nothing changes. `useDialogHeaderStyle()` reads it. The provider is exported from
   the main entry, `./chrome` and `./guide` (so an app using only the guide can make its header quiet too);
@@ -561,9 +574,8 @@ function GameOverCard({ onRestart, onQuit }: { onRestart: () => void; onQuit: ()
   theme that darkens it in light mode so it reads as text (auto-paper's `paletteTone`): a yellow player's Restart was
   brown. The main button is filled with it, its label light or dark by auto-paper's `getColorRoles`; the header's icon is
   drawn in it with a thin line of the theme's own shade round it (`iconLine` on `DialogHeader`, which any header can
-  take); a how-to-play card's current dot the same; and the title is written in the card's text color. `ConfirmDialog`
-  (`UpdateDialog` included), the how-to-play guide and the Settings sheet follow it; a destructive dialog keeps its
-  danger red. Where the color is the theme's primary already (dark mode, or a color that reads as it is), or without the
+  take); a how-to-play card's current dot the same; and the title is written in the card's text color. `ConfirmDialog`,
+  the how-to-play guide and the Settings sheet follow it; a destructive dialog keeps its danger red. Where the color is the theme's primary already (dark mode, or a color that reads as it is), or without the
   provider, nothing changes. Put it under auto-paper's `Provider`, where the picked color is known: the dialogs read it
   where they're written, not in the portal they're drawn in. A `DialogHeader` on a card of your own is drawn in that
   portal, so hand it colors yourself, from `useDialogAccent()` (`fill`, `onFill`, `text`, `line`). The provider is
@@ -1039,11 +1051,12 @@ const { open } = useGuide()
 ## Fleet chrome without the heavy peers (`@tastic/hud/chrome`)
 
 The shared dialogs, stats screen pieces, corner buttons, popover primitives, color picker and style tokens,
-from a standalone entry that never touches the main barrel. It's for an app that has `@tastic/core` and
-`@rific/updater` but none of Skia, `@tastic/profile` or `@tastic/split-screen` (Hangman). It exports, with
+from a standalone entry that never touches the main barrel. It's for an app that has `@tastic/core`,
+`@rific/toaster` and `@rific/updater` but none of Skia, `@tastic/profile` or `@tastic/split-screen` (Hangman). It exports, with
 their props types:
 
-- Dialogs: `BaseSettingsDialog`, `ConfirmDialog`, `UpdateDialog`, `ScreenFrame`
+- Dialogs: `BaseSettingsDialog`, `ConfirmDialog`, `ScreenFrame`
+- Updates: `UpdateToast`
 - Stats: `BaseStatsScreen`, `StatSection`, `StatRow`, `AchievementRow`, `LOCKED_BADGE_COLOR`,
   `AchievementCatalogSection`, `ActivityStatSection`, `useWellColors`, `WELL_SHADOW`, `WellBackground`,
   `useFrostedWells` (0.32.0+)
@@ -1191,13 +1204,13 @@ width. The clamp is `@tastic/core`'s `computeContentBounds`.
 
 ## Peer dependencies
 
-None of these are bundled, so use whatever versions your app already has. Six are marked `optional` in
+None of these are bundled, so use whatever versions your app already has. Seven are marked `optional` in
 `peerDependenciesMeta` so a light app can install hud without the ones it doesn't use: `./guide` needs
-none of the six, `./chrome` needs only `@tastic/core` and `@rific/updater` (plus
+none of the seven, `./chrome` needs only `@tastic/core`, `@rific/toaster` and `@rific/updater` (plus
 `@tastic/achievements` to type-check, see above), and `./lobby` needs `@tastic/core`, `@tastic/profile` and
 `@tastic/split-screen` but never Skia. **npm does not install optional peers for you**, so an app that imports the
 main `@tastic/hud` entry must list every peer that entry loads in its own `dependencies`, including
-the four optional ones marked "main entry" below. Without them, Metro fails to bundle with "Unable to
+the five optional ones marked "main entry" below. Without them, Metro fails to bundle with "Unable to
 resolve module".
 
 | Peer | Floor | Needed by |
@@ -1210,7 +1223,8 @@ resolve module".
 | `@rific/core` | >=0.4.0 | main entry and `./chrome`: `BaseSettingsDialog`'s Keep Awake row (`useKeepAwakeSettings`, `useExpoKeepAwake`, first shipped in 0.4.0) |
 | `react-native-safe-area-context` | >=5.0.0 | main entry and `./lobby` (`useZoneClampedAlign`), `./chrome` (`BaseSettingsDialog`) |
 | `@tastic/core` | >=0.15.0, optional | main entry: `BaseSettingsDialog` and `ControlSchemePicker` (`useIsTouchPrimaryDevice`), `InlineColorPicker` and `TriggerGauge` (`clamp`), `ContentGutter` (`computeContentBounds`); `./chrome` (`BaseSettingsDialog`, `InlineColorPicker`, `ContentGutter`); `./lobby` (`PlayerSetupPanel`'s color picker). 0.15 is where the OS turns the screen and core stops drawing a turn: this package follows no turn of its own, so on core 0.14 its dialogs and popovers would stay upright on a turned screen |
-| `@rific/updater` | >=0.4.0, optional | main entry and `./chrome`: `BaseSettingsDialog`, `UpdateDialog` |
+| `@rific/toaster` | >=0.13.0, optional | main entry and `./chrome`: `UpdateToast` (a toast with a `duration` of its own, first shipped in 0.13.0) |
+| `@rific/updater` | >=0.4.0, optional | main entry and `./chrome`: `BaseSettingsDialog`, `UpdateToast` |
 | `@tastic/profile` | >=0.34.0, optional | main entry: `PlayerSetupPanel` (its seat button is `ProfilePicker` or `OptionPicker`; `takenColors` is its color page's `takenValues`, first shipped in 0.32.0; a seat menu narrowed to its room, `PICKER_MENU_MIN_WIDTH` and the sizes' `width`, and its Remove row, in 0.34.0), `AchievementUnlockList` (`ProfileChip`); `./lobby` (`PlayerSetupPanel`) |
 | `@tastic/split-screen` | >=0.7.2, optional | main entry and `./lobby`: `useZoneClampedAlign` (a zone's whole `rect`, first shipped in 0.7.0, and the band's middle, `sharedMidY`, with side by side halves' `rect`, in 0.7.2) |
 | `@shopify/react-native-skia` | >=2.6.0, optional | `TriggerGaugeHost`'s gauge (loaded when one mounts) and `./skia` |

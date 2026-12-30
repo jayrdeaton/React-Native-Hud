@@ -14,8 +14,8 @@ import { BaseSettingsDialog } from '../BaseSettingsDialog'
 import { BaseStatsScreen } from '../BaseStatsScreen'
 import { DialogHeader } from '../DialogHeader'
 import { overlayActionStyles } from '../overlayCard'
+import { releasedLabel } from '../releasedLabel'
 import { ScreenFrame } from '../ScreenFrame'
-import { releasedLabel } from '../UpdateDialog'
 
 // The real frame, wrapped so a test can read the props it was rendered with.
 jest.mock('../ScreenFrame', () => {
@@ -466,7 +466,7 @@ describe('BaseSettingsDialog', () => {
     })
 
     expect(container.textContent).toContain('Update Available')
-    // The same wording as UpdateDialog's prompt ("Released Jan 1 at 12:00 PM"), not a log line.
+    // As a person would say it ("Released Jan 1 at 12:00 PM"), not a log line.
     expect(container.textContent).toContain(releasedLabel(new Date('2026-01-01T12:00:00.000Z')))
     expect(container.textContent).toContain('Restart')
     expect(container.textContent).toContain('Later')

@@ -33,8 +33,7 @@ export interface GuideProviderProps {
   children?: ReactNode
 }
 
-// Mounted once at the app root, next to <UpdateDialog /> - the fleet's existing "self-presenting
-// app-level dialog" seat - so any screen can open it through useGuide() without prop-drilling, and
+// Mounted once at the app root, so any screen can open it through useGuide() without prop-drilling, and
 // the Portal it renders sits above every route. Inside PersistGate, so `seenVersion` is already the
 // rehydrated value by the time this first renders.
 export function GuideProvider({ steps, currentVersion, seenVersion, onSeen, children }: GuideProviderProps) {

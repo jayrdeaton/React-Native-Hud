@@ -34,6 +34,8 @@ module.exports = require('@infinitetoken/jest-config/react-native')({
     // refuses to transform (transformIgnorePatterns excludes node_modules by default) - mocked
     // instead of loosening that project-wide default just for one two-line function.
     '^@tastic/core$': '<rootDir>/src/__mocks__/tastic-core.ts',
+    // Real @rific/toaster draws through gesture-handler and reanimated - mocked to the two hooks UpdateToast reads.
+    '^@rific/toaster$': '<rootDir>/src/__mocks__/rific-toaster.ts',
     // Real @rific/updater talks to expo-updates at module scope, which has no jsdom equivalent -
     // mocked wholesale, same treatment as every other native-backed peer above.
     '^@rific/updater$': '<rootDir>/src/__mocks__/rific-updater.ts',

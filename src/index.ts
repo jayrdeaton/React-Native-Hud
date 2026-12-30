@@ -46,7 +46,7 @@ export { StatSection } from './StatSection'
 // TriggerGaugeHost is the only supported way to render this.
 export type { TriggerGaugeProps } from './TriggerGauge'
 export { default as TriggerGaugeHost } from './TriggerGaugeHost'
-export { UpdateDialog, type UpdateDialogProps } from './UpdateDialog'
+export { UpdateToast, type UpdateToastProps } from './UpdateToast'
 export { type AlignResult, type PlacementOptions, type PopoverAlign, type PopoverSide, type PopoverVerticalAlign, useAutoAlign, type ViewInstance } from './useAutoAlign'
 export { useCompactDialog } from './useCompactDialog'
 export { type PopoverHost, usePopoverHost } from './usePopoverHost'

@@ -5,7 +5,7 @@ Detail and history behind `.claude/CLAUDE.md`, moved here word for word on 2026-
 ### The chrome subpath - `@tastic/hud/chrome` (2026-10-14)
 
 `src/chrome/index.ts` re-exports the fleet's shared chrome from the existing files in `src/`:
-`BaseSettingsDialog`, `ConfirmDialog`, `UpdateDialog`, `ScreenFrame` (`RotatedFrame` until 0.34), `BaseStatsScreen`, `StatSection`,
+`BaseSettingsDialog`, `ConfirmDialog`, `UpdateDialog` (`UpdateToast` since 2026-12-29), `ScreenFrame` (`RotatedFrame` until 0.34), `BaseStatsScreen`, `StatSection`,
 `StatRow`, `AchievementRow`, `LOCKED_BADGE_COLOR`, `AchievementCatalogSection`, `ActivityStatSection`,
 `CornerActionButtons`, `ContentGutter`, `StaggeredWord`, `getStaggeredWordDuration`, `OverlayCard`,
 `OverlayBackdrop`, `useOverlayCardColors`, `SecondaryButton`, `DialogHeader`, `useCompactDialog`, `isCompactDialogHeight`, `COMPACT_DIALOG_HEIGHT`, `overlayStyles`,

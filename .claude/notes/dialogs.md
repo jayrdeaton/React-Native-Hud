@@ -220,3 +220,16 @@ Jay, a yellow player in AtlasTastic in light mode, of the update dialog: "a must
 - **Read at the call site, handed to the header:** what's inside a `Portal` is drawn in auto-paper's host, above a provider mounted under it, so `accentHeaderProps` passes `DialogHeader` its colors. A `DialogHeader` drawn by itself falls back to `useDialogAccent`, which finds nothing in there.
 - **The line is the icon drawn 8 more times under itself,** a point out each way: React Native draws no outline round a font's letter (AtlasTastic's wordmark does the same).
 - Tests: `DialogAccent.test.tsx`; `guideImports.test.ts` lets the guide import it.
+
+## The update prompt is a toast: `UpdateToast` (2026-12-29, unreleased)
+
+Jay: "HexFleets ota update prompt is much more subtle than the games, which is blocking and annoying if youre in a game... Should they all have the more subtle toast? Should it be opted in?" HexFleet had the same dialog under a quieter header; the toast was Lumber's (`src/context/UpdateContext.tsx`). Jay said yes to one toast for everyone, that waits until a match is over, with no opt-in.
+
+- **`src/UpdateToast.tsx`** replaces `UpdateDialog` (exported from the main entry and `./chrome`, no alias left). The updater runs with `autoPrompt: false`, so an update only downloads. The toast is "Update Ready", "Tap to restart", in the theme's primary, for 15 seconds (Lumber's time; the other toasts have 4 to 7). Its tap runs the updater's `check()`, which takes the update already downloaded and restarts, since `onConfirm` always says yes.
+- **`hold`** is the match. An update that lands during one is said when it ends. A toast still up when one starts is taken down and said again afterwards. One that ran out or was swiped away was seen, and isn't.
+- **Finding its own toast:** the toaster gives no id back, but keeps `onPress` as it was handed. So `restart` is one function for good, and reads the newest `check` from a ref.
+- **No `onError` prop:** with the toaster here, a failed restart goes to its `useUpdateErrorToast`, the closure each app used to write. `autoCheck` and `autoPrompt` went too: nobody passed them.
+- **`@rific/toaster` is a new optional peer** (>=0.13.0, the first with a toast's own `duration`). Every app that mounted the dialog already has it, but for Ember-Vein.
+- **Settings keeps its dialog** (`useUpdateConfirmBridge`, now only its own), and finds an update that's already downloaded: expo-updates' loader hands back one it has ready. `releasedLabel` moved to `src/releasedLabel.ts`.
+- Tests: `UpdateToast.test.tsx`, `releasedLabel.test.ts`.
+- `@tastic/shell` holds it while a game's board is mounted; HexFleet by its route.
