@@ -9,9 +9,9 @@ From the 2026-12-30 audit of the `@rific` and `@tastic` packages. Jay: Settings 
 **What moves, from `src/`:**
 
 - **To the root entry:** `ConfirmDialog`, `DialogHeader`, `DialogAccent`, `DialogSurface`, `OverlaySurface`, `overlayCard`, `SecondaryButton`, `Lettering`, `ScreenFrame`, `useCompactDialog`, with their tests.
-- **`BaseStatsScreen`, renamed `Page`** (name to confirm with Jay). It's a general page already: Back, title, tabs, an optional reset. Settings is drawn in it, and How Big?'s and HexFleet's History use it. `StatSection`, `StatRow` and the achievement rows stay here.
+- **`BaseStatsScreen`, renamed `Page`** (Jay confirmed the name, 2026-12-30). It's a general page already: Back, title, tabs, an optional reset. Settings is drawn in it, and How Big?'s and HexFleet's History use it. `StatSection`, `StatRow` and the achievement rows stay here.
 - **`ScrollHold` goes with it, exported,** since `PopoverBody` here holds the page still while it's open. `SettingIcon` too: `SectionedDropdown` here draws it.
-- **To `./settings`: `SettingsPage`** (name to confirm with Jay): Keep Awake, Sound, Music, Haptics, Appearance, About, the update check (`releasedLabel`, `useUpdateConfirmBridge`), `leading` and `children`. An entry of its own, so an app that only wants a dialog doesn't need `@rific/updater`.
+- **To `./settings`: `SettingsPage`** (Jay confirmed the name, 2026-12-30): Keep Awake, Sound, Music, Haptics, Appearance, About, the update check (`releasedLabel`, `useUpdateConfirmBridge`), `leading` and `children`. An entry of its own, so an app that only wants a dialog doesn't need `@rific/updater`.
 - **Only ever a page.** The dialog form (`presentation`) isn't moved. Minesweeper and OttosOrchard still use it, and stay on the version of this package they have until Jay picks them up (their TODO.md files).
 - `SettingsToggle` and `SettingsSection` stay in `@rific/feedback-press`, as Jay decided. Draw the page's on/off rows with them if they look the same, so there's one copy.
 
@@ -29,7 +29,56 @@ From the 2026-12-30 audit of the `@rific` and `@tastic` packages. Three more thi
 2. **`UpdateToast`, to `@rific/updater/toast`** (that package's TODO.md has the plan). It's used by Ember-Vein, FreeRide, HexFleet, HowBig, ShiftingBorders and the shell. This package then has no `@rific/toaster` peer, unless something else here needs it by then.
 3. **`PlayerSetupPanel` and `AchievementUnlockList`, to `@tastic/shell`** (its TODO.md has its half). They're the only two files here that import `@tastic/profile`, whose pickers import this package's popovers, so the two packages stop needing each other's releases. Drop the `@tastic/profile` peer and dev dependency. `PlayerSetupPanel` takes `LabeledDropdownOption`, which only the main entry exports: export the type from `./lobby` too, since the shell can't load the main entry (it reaches Skia).
 
-**Release order:** `@rific/core`, `@rific/updater` and `@rific/skia-web`, then `@rific/dialogs`, then this package, `@tastic/profile`, `@tastic/shell` and `@tastic/wood`, then the starters and apps. `@rific/toaster` and `@tastic/core` drop their old copies last. Jay publishes the two new names first with `jrd npm init`.
+**Release order.** Everything from the audit fits in one pass, so each app is only gone through once. Jay publishes the two new names first with `jrd npm init`.
+
+1. `@rific/core`, `@rific/updater`, `@rific/skia-web`, `@rific/scanner`, `@rific/feedback-press`, `@tastic/edge-guard` and `@tastic/cards`.
+2. `@rific/gestures` (needs core), `@tastic/input` (needs core) and `@rific/dialogs`.
+3. This package, then `@tastic/achievements`, `@tastic/profile`, `@tastic/shell` and `@tastic/wood`.
+4. The packages that only drop something: `@rific/toaster`, `@tastic/core`, `@tastic/split-screen` (its README names what core drops), `@tastic/sprites` and `@tastic/physics`. Before the apps, or every app would need a second pass. Nothing breaks: an app stays on the versions it has until its turn.
+5. Tastic-Starter and Rific-Starter (each one's TODO.md).
+6. The apps, one at a time (below).
+
+**READMEs, each in the same release as its change** (Jay, 2026-12-30: "all of the affected readmes are going to need updates"). The packages in the list above have it in their own TODO.md. These only mention something that moves, so they're easy to miss (line numbers from 2026-12-30):
+
+- `@tastic/profile`: the dialogs (from line 184) and `PlayerSetupPanel` (333).
+- `@tastic/shell`: the dialogs (from 221), the touch check (551), and the update toast and player setup (852).
+- `@tastic/achievements`: `BaseStatsScreen` (9).
+- `@tastic/input`: the touch check (109).
+- `@tastic/split-screen`: `FakeLandscapeView` and `toRotationStyle` (38, 42, 177, 193).
+- Each package's `.claude/CLAUDE.md` where it names a moved piece.
+- The new packages' READMEs, and their places on Jay's sites and GitHub profile (the `site-alignment` skill).
+
+## Then the apps, one at a time, production first (Jay, 2026-12-30)
+
+Jay: "one at a time, starting with production apps need to be updated, visually checked, and committed, then I'll go back through them and release them all. That's been my goal this whole time." It starts once stages 1 to 4 are on npm and the starters are done.
+
+**For each app:** move it to every latest package (`npx expo install --fix`, then the rest), change the imports, do what its own TODO.md has from this audit, run its checks, look at it, and commit. Jay asked for these commits. Don't push, bump a version or run a build: he releases them all afterwards. Finish one before starting the next, and leave alone any app another session has uncommitted work in until that lands.
+
+**Look at,** on the web first and then once on the shared simulator: Settings as a full page (light and dark), a confirm dialog, Stats and History, the loadout with its player pickers, a board drawn with Skia, tilt where a game has it, and the update toast where it can be shown.
+
+**Production apps first.** The order is a suggestion: How Big? first since it's small and uses both new pieces, then the rest by what they share.
+
+1. [ ] HowBig
+2. [ ] AtlasTastic (passed review in both stores, Jay, 2026-12-30)
+3. [ ] PuckTastic (with the hockey code coming home)
+4. [ ] DuelTastic
+5. [ ] HexFleet
+6. [ ] CardTastic
+7. [ ] Swirlio (Skia loader, touch check, tilt)
+8. [ ] SlingScan (`@rific/timer`)
+9. [ ] Crumby (package updates only)
+10. [ ] Lumber (package updates only)
+
+**Then these two,** which aren't in production yet (Jay, 2026-12-30, though the 2026-12-24 review calls AlphaTastic released):
+
+11. [ ] ShiftingBorders
+12. [ ] AlphaTastic
+
+**Then the rest that aren't out yet:** ArcheryDuel, Asteroids, DistantCousins, DragonHoard, Ember-Vein, Family-Globe, FreeRide, HellFleet, KeyTastic, MathTastic, PickTastic, RampantRats, Sol13, SolSeed, SpellTastic, TableTastic, TiltTastic, TurtleMaze and Utility. Not Minesweeper or OttosOrchard.
+
+## Say what this package is, in the README and on npm (Jay, 2026-12-30: yes)
+
+From the 2026-12-30 audit of the `@rific` and `@tastic` packages. Both describe popovers for two players on one screen, and leave out the stats, the guide and Settings. Do it with the round above, once what's left is settled. Suggested description: "The on-screen kit for React Native games: popovers, dropdowns, option dials, seats and ready buttons, stats rows, a How to Play guide and the games' Settings, each kept to one player's side of a shared screen".
 
 ## Delete two unused exports (Jay, 2026-12-30: yes)
 
