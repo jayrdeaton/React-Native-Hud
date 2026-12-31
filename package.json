@@ -1,6 +1,6 @@
 {
   "name": "@tastic/hud",
-  "version": "0.56.0",
+  "version": "0.57.0",
   "description": "The on-screen kit for React Native games: popovers, dropdowns, option dials, seats and ready buttons, stats rows, a How to Play guide and the games' Settings, each kept to one player's side of a shared screen",
   "keywords": [
     "color-picker",
