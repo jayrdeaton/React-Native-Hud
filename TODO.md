@@ -56,6 +56,14 @@ Jay: "one at a time, starting with production apps need to be updated, visually 
 
 **For each app:** move it to every latest package (`npx expo install --fix`, then the rest), change the imports, do what its own TODO.md has from this audit, run its checks, look at it, and commit. Jay asked for these commits. Don't push, bump a version or run a build: he releases them all afterwards. Finish one before starting the next, and leave alone any app another session has uncommitted work in until that lands.
 
+**Swap each app's own copies of the five helpers for `@rific/core`'s** (its README has them; Jay confirmed them 2026-12-30). Only some of the apps' TODO.md files say so:
+
+- `useBackButton`: AlphaTastic (7 files), AtlasTastic, CardTastic (3), Crumby (2), HexFleet.
+- `clamp`: Swirlio (`src/constants/clamp.ts`), the same function. Crumby's (`Popover.tsx`) has `min` win over `max`, so look before swapping it. AlphaTastic's, AtlasTastic's, DuelTastic's and HowBig's are something narrower under the same name.
+- `commaString`: AlphaTastic, CardTastic, HexFleet.
+- `errorMiddleware`: Crumby, HowBig, Lumber, SlingScan.
+- `isRecord`: AlphaTastic (10 files), CardTastic, DuelTastic, PuckTastic (3).
+
 **Look at,** on the web first and then once on the shared simulator: Settings as a full page (light and dark), a confirm dialog, Stats and History, the loadout with its player pickers, a board drawn with Skia, tilt where a game has it, and the update toast where it can be shown.
 
 **Production apps first.** The order is a suggestion: How Big? first since it's small and uses both new pieces, then the rest by what they share.
