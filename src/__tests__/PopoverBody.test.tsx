@@ -14,8 +14,9 @@ const flatten = (style: unknown): Record<string, unknown>[] =>
 // so callers can tell them apart without depending on call order.
 const viewStyles = (): Record<string, unknown>[][] => (mockViewRender as jest.Mock).mock.calls.map((call) => flatten((call[0] as { style?: unknown }).style))
 
-// The zero-height strip the box hangs off (styles.edge) carries zIndex: 50 too; it's the one with height: 0.
-const isEdge = (entries: Record<string, unknown>[]): boolean => entries.some((e) => e.height === 0)
+// The strip the box hangs off (styles.edge) carries zIndex: 50 too; it's the one with a height. 1, never 0: iOS keeps everything inside a
+// view with no size from VoiceOver. It lies 1 past the wrapper, so the box is still placed against the wrapper's own edge.
+const isEdge = (entries: Record<string, unknown>[]): boolean => entries.some((e) => e.height === 1)
 
 const contentStyle = (): Record<string, unknown>[] | undefined => viewStyles().find((entries) => entries.some((e) => e.zIndex === 50) && !isEdge(entries))
 
@@ -225,7 +226,7 @@ describe('PopoverBody', () => {
   })
 
   // React Native's Yoga errata resolve an absolute child's percentage insets against the space its parent was offered, a whole multi-line
-  // row in a wrapping one, so a menu in the first line opened a row too low on native: the box hangs off a zero-height strip pinned with
+  // row in a wrapping one, so a menu in the first line opened a row too low on native: the box hangs off a thin strip pinned with
   // plain insets instead.
   it('hangs the box below the trigger off a strip pinned to its bottom edge, with no percentage inset', () => {
     render(
@@ -234,7 +235,7 @@ describe('PopoverBody', () => {
       </PopoverBody>
     )
 
-    expect(edgeStyle()).toMatchObject({ position: 'absolute', height: 0, left: 0, right: 0, bottom: 0 })
+    expect(edgeStyle()).toMatchObject({ position: 'absolute', height: 1, left: 0, right: 0, bottom: -1 })
     expect(edgeStyle().top).toBeUndefined()
     expect(Object.assign({}, ...contentStyle()!)).toMatchObject({ position: 'absolute', top: 0, marginTop: 8 })
     const values = viewStyles().flatMap((entries) => entries.flatMap((e) => Object.values(e)))
@@ -248,7 +249,7 @@ describe('PopoverBody', () => {
       </PopoverBody>
     )
 
-    expect(edgeStyle()).toMatchObject({ position: 'absolute', height: 0, left: 0, right: 0, top: 0 })
+    expect(edgeStyle()).toMatchObject({ position: 'absolute', height: 1, left: 0, right: 0, top: -1 })
     expect(edgeStyle().bottom).toBeUndefined()
     expect(Object.assign({}, ...contentStyle()!)).toMatchObject({ position: 'absolute', bottom: 0, marginBottom: 8 })
   })
@@ -281,7 +282,7 @@ describe('PopoverBody', () => {
         </PopoverBody>
       )
 
-      expect(edgeStyle()).toMatchObject({ position: 'absolute', height: 0, width: 0, top: 0, right: 0 })
+      expect(edgeStyle()).toMatchObject({ position: 'absolute', height: 1, width: 1, top: 0, right: -1 })
       expect(edgeStyle().left).toBeUndefined()
       expect(merged(contentStyle())).toMatchObject({ position: 'absolute', left: 0, marginLeft: 8, top: -120 })
       const values = viewStyles().flatMap((entries) => entries.flatMap((e) => Object.values(e)))
@@ -295,7 +296,7 @@ describe('PopoverBody', () => {
         </PopoverBody>
       )
 
-      expect(edgeStyle()).toMatchObject({ height: 0, width: 0, top: 0, left: 0 })
+      expect(edgeStyle()).toMatchObject({ height: 1, width: 1, top: 0, left: -1 })
       expect(merged(contentStyle())).toMatchObject({ right: 0, marginRight: 8, top: 10 })
     })
 
@@ -346,7 +347,7 @@ describe('PopoverBody', () => {
       )
 
       expect(screen.getByText('PANEL_CONTENT')).toBeTruthy()
-      const edge = (mockViewRender as jest.Mock).mock.calls.find((call) => flatten((call[0] as { style?: unknown }).style).some((e) => e.height === 0))![0]
+      const edge = (mockViewRender as jest.Mock).mock.calls.find((call) => flatten((call[0] as { style?: unknown }).style).some((e) => e.height === 1))![0]
       expect(Object.assign({}, ...flatten(edge.style))).toMatchObject({ opacity: 0 })
       expect(edge.pointerEvents).toBe('none')
     })

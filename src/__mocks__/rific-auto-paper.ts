@@ -11,6 +11,35 @@ export const defaultColors: SeedColor[] = Array.from({ length: 20 }, (_, i) => (
 }))
 
 export const getContrastColor = jest.fn((_hex: string) => '#000000')
+// readableOn's arithmetic, worked out as the real ones do (WCAG 2's contrast, and HSL's lightness), so its tests can
+// measure the shade it picks.
+export const getRgb = (color: string) => {
+  const hex = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(color)
+  return hex ? { r: parseInt(hex[1], 16), g: parseInt(hex[2], 16), b: parseInt(hex[3], 16) } : null
+}
+const channelsOf = (color: string) => Object.values(getRgb(color) ?? { r: 0, g: 0, b: 0 }).map((value) => value / 255)
+const luminanceOf = (color: string) => {
+  const [r, g, b] = channelsOf(color).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+export const getContrastRatio = (a: string, b: string) => {
+  const [lighter, darker] = [luminanceOf(a), luminanceOf(b)].sort((x, y) => y - x)
+  return (lighter + 0.05) / (darker + 0.05)
+}
+export const getTonalColor = (color: string, lightness: number) => {
+  const channels = channelsOf(color)
+  const own = (Math.max(...channels) + Math.min(...channels)) / 2
+  const chroma = 1 - Math.abs(2 * own - 1)
+  // Each channel keeps its place between the darkest and the lightest, about the new lightness
+  const moved = channels.map((c) => lightness + (chroma === 0 ? 0 : ((c - own) / chroma) * (1 - Math.abs(2 * lightness - 1))))
+  return `#${moved
+    .map((c) =>
+      Math.round(c * 255)
+        .toString(16)
+        .padStart(2, '0')
+    )
+    .join('')}`
+}
 export const getBlendedColor = jest.fn((a: string, _b: string, _t: number) => a)
 export const getColorRoles = jest.fn((_accent: string, _bg: string) => ({ onColor: '#ffffff' }))
 // ReadyButton's pill look: the ink on a filled seat color, tagged so a test can tell it came from here.

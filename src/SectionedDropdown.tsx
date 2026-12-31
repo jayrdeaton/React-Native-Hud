@@ -97,6 +97,8 @@ interface Props {
   // Static fallback trigger icon - used whenever there isn't a single unambiguous "selected option"
   // to show instead (see the trigger-icon logic below), and always with `staticIcon`.
   icon: string
+  // Names the setting. A screen reader hears it with the pick after it ("Board size: Medium"), on the dial and
+  // the list row alike.
   accessibilityLabel: string
   // The heading at the top of the open menu, naming what it picks (Jay, 2026-11-25: a row of round
   // triggers says nothing once one is open, least of all two size pickers whose options share the
@@ -264,6 +266,8 @@ interface MenuPopoverProps {
   menu: Omit<ReturnType<typeof useMenu>, 'triggerRef'>
   align?: 'left' | 'right' | 'center'
   title: string | null
+  // What a single-select section with no title of its own is called by a screen reader.
+  name: string
   sections: MenuSection[]
   look: MenuLook
   triggerSize: number
@@ -273,7 +277,7 @@ interface MenuPopoverProps {
 }
 
 // The open menu: its title over its sections' rows, in a scroller capped to the room where it opens.
-function MenuPopover({ open, menu, align: forcedAlign, title, sections, look, triggerSize, triggerHeight, onPicked }: MenuPopoverProps) {
+function MenuPopover({ open, menu, align: forcedAlign, title, name, sections, look, triggerSize, triggerHeight, onPicked }: MenuPopoverProps) {
   const { measuring, onMeasure, placement } = menu
   const { maxHeight, measured, verticalAlign, side, sideOffset } = placement
   const align = forcedAlign ?? placement.align
@@ -302,7 +306,9 @@ function MenuPopover({ open, menu, align: forcedAlign, title, sections, look, tr
           ) : null}
           <FadingScrollView style={styles.menuScroll} contentContainerStyle={[styles.menuContent, title ? styles.menuContentTitled : null]} showsVerticalScrollIndicator={false}>
             {sections.map((section, sectionIndex) => (
-              <View key={section.id}>
+              // One set of radios per single-select section, so a menu of two reads as two choices. A multi-select
+              // section's rows are checkboxes, which stand alone.
+              <View key={section.id} {...(section.kind === 'single' && { accessibilityRole: 'radiogroup', accessibilityLabel: section.title ?? name })}>
                 {/* Every section after the first gets a rule above it - the divider belongs to the
                 boundary between sections, not to either section itself, so it's keyed off position
                 rather than each section carrying its own "divider below me" flag. */}
@@ -344,9 +350,9 @@ function Dial({ id, host, icon, accessibilityLabel, title, staticIcon = false, s
     <View style={[styles.anchor, open && styles.anchorOpen, disabled && styles.disabled]}>
       <View ref={triggerRef} collapsable={false} style={styles.triggerBox}>
         <TriggerGaugeHost segments={trigger.segments} litIndices={trigger.lit} size={TRIGGER_SIZE} accentColor={look.accentColor} mutedColor={look.mutedColor} />
-        <IconButton icon={trigger.icon} iconColor={trigger.iconColor} size={trigger.iconSize} accessibilityLabel={accessibilityLabel} disabled={disabled} onPress={() => host.toggle(id)} />
+        <IconButton icon={trigger.icon} iconColor={trigger.iconColor} size={trigger.iconSize} accessibilityLabel={triggerLabel(accessibilityLabel, sections, look.allClearLabels)} aria-expanded={open} disabled={disabled} onPress={() => host.toggle(id)} />
       </View>
-      <MenuPopover open={open} menu={menu} align={align} title={title} sections={sections} look={look} triggerSize={TRIGGER_SIZE} onPicked={() => autoDismiss && host.close()} />
+      <MenuPopover open={open} menu={menu} align={align} title={title} name={accessibilityLabel} sections={sections} look={look} triggerSize={TRIGGER_SIZE} onPicked={() => autoDismiss && host.close()} />
     </View>
   )
 }
@@ -430,7 +436,7 @@ function SectionRow({ id, host, name, icon, staticIcon, sections, autoDismiss, d
   const value = rowValue(sections, look.allClearLabels)
   return (
     <View style={[styles.row, open && styles.rowOpen, disabled && styles.disabled]} onLayout={(event) => setRowHeight(event.nativeEvent.layout.height)}>
-      <TouchableRipple disabled={disabled} onPress={() => host.toggle(id)} style={styles.rowPress} accessibilityRole='button' accessibilityState={{ disabled }} accessibilityLabel={`${name}: ${value}`}>
+      <TouchableRipple disabled={disabled} onPress={() => host.toggle(id)} style={styles.rowPress} accessibilityRole='button' accessibilityState={{ disabled }} accessibilityLabel={triggerLabel(name, sections, look.allClearLabels)} aria-expanded={open}>
         <View style={styles.rowContent}>
           <View style={styles.triggerBox}>
             <TriggerGaugeHost segments={face.segments} litIndices={face.lit} size={TRIGGER_SIZE} accentColor={look.accentColor} mutedColor={look.mutedColor} />
@@ -447,7 +453,7 @@ function SectionRow({ id, host, name, icon, staticIcon, sections, autoDismiss, d
       </TouchableRipple>
       {/* The menu's anchor: over the chevron, letting touches through to the row under it. */}
       <View ref={triggerRef} collapsable={false} pointerEvents='box-none' style={styles.rowAnchor}>
-        <MenuPopover open={open} menu={menu} title={name} sections={sections} look={look} triggerSize={ROW_ANCHOR_WIDTH} triggerHeight={rowHeight} onPicked={() => autoDismiss && host.close()} />
+        <MenuPopover open={open} menu={menu} title={name} name={name} sections={sections} look={look} triggerSize={ROW_ANCHOR_WIDTH} triggerHeight={rowHeight} onPicked={() => autoDismiss && host.close()} />
       </View>
     </View>
   )
@@ -464,6 +470,12 @@ function rowValue(sections: MenuSection[], allClearLabels: { all: string; clear:
     if (section.kind === 'single' || section.value.length > 0) parts.push(sectionValue(section, allClearLabels))
   }
   return parts.join(' + ')
+}
+
+// What a screen reader calls a dial or its row: the setting's name, then its value.
+function triggerLabel(name: string, sections: MenuSection[], allClearLabels: { all: string; clear: string }): string {
+  const value = rowValue(sections, allClearLabels)
+  return value ? `${name}: ${value}` : name
 }
 
 // A row's caption: each titled section after the first by its title and pick (Match rules: "Tip-off:
@@ -491,7 +503,7 @@ function ToggleRow({ section, icon }: { section: MultiSelectSection<string | num
   const toggle = () => section.onChange(on ? section.value.filter((v) => v !== option.value) : [...section.value, option.value])
   return (
     <View style={styles.row}>
-      <TouchableRipple onPress={toggle} style={styles.rowPress} accessibilityRole='switch' accessibilityState={{ checked: on }} accessibilityLabel={`${option.label} ${on ? 'on' : 'off'}`}>
+      <TouchableRipple onPress={toggle} style={styles.rowPress} accessibilityRole='switch' aria-checked={on} accessibilityLabel={`${option.label} ${on ? 'on' : 'off'}`}>
         <View style={styles.rowContent}>
           <View style={styles.triggerBox}>
             <SettingIcon source={option.icon ?? icon} color={on ? colors.tertiary : colors.onSurfaceVariant} containerColor={on ? colors.tertiaryContainer : colors.surfaceVariant} />
@@ -567,7 +579,7 @@ function SingleSection({
         const labelStyle: TextStyle = { fontFamily: labelFontFamily, color: rowColor, fontWeight: selected ? 'bold' : 'normal' }
         const descriptionStyle: TextStyle = { fontFamily: labelFontFamily, color: rowColor }
         return (
-          <TouchableRipple key={option.value} disabled={taken} onPress={() => onSelect(option.value)} style={itemStyle}>
+          <TouchableRipple key={option.value} disabled={taken} onPress={() => onSelect(option.value)} style={itemStyle} accessibilityRole='radio' accessibilityLabel={[option.label, option.description, taken && 'taken'].filter(Boolean).join(', ')} aria-checked={selected}>
             <View style={styles.itemRow}>
               {option.icon && <Icon source={option.icon} size={MENU_ITEM_ICON_SIZE} color={rowColor} />}
               <View style={styles.itemLabelColumn}>
@@ -621,7 +633,7 @@ function MultiSection({
         const itemStyle = [styles.item, selected && { backgroundColor: accentColor }, prevSelected && { borderTopLeftRadius: 0, borderTopRightRadius: 0 }, nextSelected && { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 }]
         const labelStyle: TextStyle = { fontFamily: labelFontFamily, color: rowColor, fontWeight: selected ? 'bold' : 'normal' }
         return (
-          <TouchableRipple key={option.value} onPress={() => section.onChange(selected ? section.value.filter((v: unknown) => v !== option.value) : [...section.value, option.value])} style={itemStyle}>
+          <TouchableRipple key={option.value} onPress={() => section.onChange(selected ? section.value.filter((v: unknown) => v !== option.value) : [...section.value, option.value])} style={itemStyle} accessibilityRole='checkbox' accessibilityLabel={option.label} aria-checked={selected}>
             <View style={styles.itemRow}>
               {option.icon && <Icon source={option.icon} size={MENU_ITEM_ICON_SIZE} color={rowColor} />}
               <Text variant='labelLarge' style={[styles.itemLabelFlex, labelStyle]}>
@@ -633,7 +645,7 @@ function MultiSection({
       })}
 
       {section.allClear && (
-        <TouchableRipple onPress={() => section.onChange(allSelected ? [] : section.options.map((o) => o.value))} style={styles.item}>
+        <TouchableRipple onPress={() => section.onChange(allSelected ? [] : section.options.map((o) => o.value))} style={styles.item} accessibilityRole='button' accessibilityLabel={allSelected ? allClearLabels.clear : allClearLabels.all}>
           <Text variant='labelLarge' style={[styles.allClearLabel, { fontFamily: labelFontFamily, color: accentColor }]}>
             {allSelected ? allClearLabels.clear : allClearLabels.all}
           </Text>

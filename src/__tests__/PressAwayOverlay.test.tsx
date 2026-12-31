@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react'
 
-import { Pressable } from '../__mocks__/react-native'
+import { Pressable } from '../__mocks__/rific-feedback-press'
 import { PressAwayOverlay } from '../PressAwayOverlay'
 
 describe('PressAwayOverlay', () => {
@@ -18,6 +18,8 @@ describe('PressAwayOverlay', () => {
     const props = (Pressable as jest.Mock).mock.calls[0][0]
     expect(props.accessibilityLabel).toBe('Dismiss')
     expect(props.accessibilityRole).toBe('button')
+    // Closing by tapping away isn't a press of anything, so it stays silent.
+    expect(props).toMatchObject({ hapticDisabled: true, soundDisabled: true })
 
     props.onPress()
     expect(onPress).toHaveBeenCalledTimes(1)

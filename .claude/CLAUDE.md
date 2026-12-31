@@ -110,12 +110,14 @@ Notes: `notes/popovers.md`.
   - Only the seat menus narrow (`minWidth`, `heightAt`). Two side by side still overlap in a window under 360 wide. Jay accepted that: don't reopen it.
 - **`PopoverBody`:**
   - No percentage insets. In a wrapping row React Native measures them against the whole row.
+  - What it hangs off is 1pt thick, never 0. iOS keeps everything inside a view with no size from VoiceOver.
   - A scroller inside needs one definite width, never a least and a most, or the menu slides sideways (Jay: never).
   - The caret stays past the box's rounded corner.
   - The box keeps presses on its own background.
   - Keep it hidden until `measured`, or it jumps.
 - **A press away closes a menu** through `PressAwayOverlay`, an early sibling behind the real controls. With two people, every zone's overlay stays mounted while any wider host is open. The README has the wiring.
 - An open menu's row, and the panel round it, need a raised `zIndex` to paint over what comes after them.
+- **Every control in a menu has a role, a name and a state.** A trigger is a button named with its pick, with `aria-expanded`. A row that's one of a set is a radio in a `radiogroup`, a multi-select one a checkbox, both with `aria-checked`. Use the `aria-*` props, not `accessibilityState`: react-native-web drops that, and React Native reads both. `@tastic/profile`'s pickers do the same.
 - **Types:** use `ViewInstance` for a ref to a View, and keep the written return type on `useAutoAlign`. After a change there, look in `dist/` for a bare `RefObject<View`.
 
 ## A game's options

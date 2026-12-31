@@ -77,7 +77,10 @@ corner of the screen.
   by its real height: the first time a menu opens it's laid out unseen and measured, a frame or two
   before it shows, and every later open uses that height at once. Inside a `@tastic/split-screen`
   zone it stays in the player's own half and opens the right way for player 2's turned one, with no
-  `alignOverride` (it places itself with `useZoneClampedAlign`).
+  `alignOverride` (it places itself with `useZoneClampedAlign`). A screen reader hears the setting with its pick
+  ("Board size: Medium") on a dial as on a list row, and whether its menu is open; a single-select section's rows
+  are radios, with their descriptions and "taken" on another seat's pick, and a multi-select one's are checkboxes
+  (0.58.0+).
 - **Dial measurements** (0.45.0+, also in `@tastic/hud/chrome`, with no Skia): `DIAL_SIZE` (44, a dial's
   trigger and its gauge's `size`), `DIAL_ICON_SIZE` (22, its glyph), `DIAL_ARC_GAP` (2, from the trigger's edge
   to the ring's center line, so its radius is `DIAL_SIZE / 2 + DIAL_ARC_GAP`), `DIAL_LIT_WIDTH` (7) and
@@ -135,12 +138,17 @@ corner of the screen.
   emoji glyph reads visually smaller than a bold letter at the same font size. `renderSwatch`
   draws the trigger and each grid swatch in place of the flat fill (told `'trigger'` or
   `'swatch'`; null keeps a swatch flat), and `bounds` keeps the popover inside a scroll view it
-  sits in (see `useAutoAlign`).
+  sits in (see `useAutoAlign`). `accessibilityLabel` (0.58.0+, default `'Color'`) is what a screen reader calls the
+  trigger, with the name of the color in effect after it ("Color: Red"; the label alone for a color that isn't one
+  of `swatches`): give each its own where there's more than one ("Player 1 color"). The swatches are radios read by
+  their `label`s, "taken" or "swap" after another seat's.
 - **`LabeledDropdown`**: a text-label trigger (an uppercase label and a chevron, in the style of
   `@tastic/profile`'s `ProfilePicker`) opening a list whose selected row fills with the seat's
   `color`, for a choice that reads as "who or what you're playing" rather than a game setting.
   `options` are `{ value, label, icon? }`; `align` forces a horizontal alignment and `alignOverride`
-  takes a placement of your own (see Zone-aware popovers). `LABELED_DROPDOWN_POPOVER_WIDTH` (180) and
+  takes a placement of your own (see Zone-aware popovers). `accessibilityLabel` (0.58.0+) says what it picks to a
+  screen reader, before the pick ("CPU level: Hard"); without it the trigger is read as the pick alone. The rows
+  are radios. `LABELED_DROPDOWN_POPOVER_WIDTH` (180) and
   `getLabeledDropdownContentHeight(optionCount)` give its popover's size, for computing that placement.
 - **`TriggerGaugeHost`**: decorative ring of tick marks around a trigger, showing which option(s) are
   active without opening the popover (`SectionedDropdown`'s trigger draws one). The gauge itself
@@ -148,7 +156,9 @@ corner of the screen.
   loads it when it mounts, through [`@rific/skia`](https://github.com/jayrdeaton/React-Native-Skia), so importing
   `@tastic/hud` never loads Skia.
 - **`ReadyButton`**: a per-player or standalone ready toggle: an outline and mono label in the seat's
-  color until ready, then filled with it. Over a backdrop (a felt) pass `surfaceColor` (the theme's
+  color until ready, then filled with it, its label black or white, whichever reads on that color. Until ready the
+  label is a shade of the color that reads on the screen: darker on a light one, lighter on a dark one, and the color
+  itself where that already reads. `dark` says which the screen is (default: the theme's). Over a backdrop (a felt) pass `surfaceColor` (the theme's
   surface) and `dark`: it is then a pill the size of `@tastic/profile`'s chip pill, its label black or
   white in the theme's font, filled with the seat's color (its label in that color's own ink) once ready.
   Under `@rific/dialogs`' `LetteringProvider` either look's label takes the game's `label` lettering (its font, weight,

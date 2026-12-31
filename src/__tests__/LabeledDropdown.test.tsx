@@ -1,5 +1,6 @@
 import { TouchableRipple } from '@rific/feedback-press'
 import { act, render, screen } from '@testing-library/react'
+import { ScrollView } from 'react-native'
 import { Icon } from 'react-native-paper'
 
 import { getLabeledDropdownContentHeight, LABELED_DROPDOWN_POPOVER_WIDTH, LabeledDropdown, LabeledDropdownOption } from '../LabeledDropdown'
@@ -30,6 +31,7 @@ interface HarnessProps {
   id?: string
   value: Difficulty
   onChange: (value: Difficulty) => void
+  accessibilityLabel?: string
   align?: 'left' | 'right' | 'center'
   alignOverride?: Parameters<typeof LabeledDropdown<Difficulty>>[0]['alignOverride']
 }
@@ -179,6 +181,29 @@ describe('LabeledDropdown', () => {
     openTrigger()
 
     expect(lastPopoverBodyProps().align).toBe('left')
+  })
+})
+
+describe('for a screen reader', () => {
+  const pressables = () => (TouchableRipple as jest.Mock).mock.calls.map(([props]) => props)
+
+  it('names the trigger with its pick, after what it picks where that is given, and says whether it is open', () => {
+    const { rerender } = render(<Harness onHost={jest.fn()} value='hard' onChange={jest.fn()} />)
+    expect(pressables().at(-1)).toMatchObject({ accessibilityRole: 'button', accessibilityLabel: 'Hard', 'aria-expanded': false })
+
+    rerender(<Harness onHost={jest.fn()} value='hard' onChange={jest.fn()} accessibilityLabel='CPU level' />)
+    expect(pressables().at(-1)).toMatchObject({ accessibilityLabel: 'CPU level: Hard' })
+
+    openTrigger()
+    expect(pressables().findLast((props) => props.accessibilityRole === 'button')).toMatchObject({ 'aria-expanded': true })
+  })
+
+  it('reads the rows as radios, the pick checked', () => {
+    render(<Harness onHost={jest.fn()} value='hard' onChange={jest.fn()} accessibilityLabel='CPU level' />)
+    openTrigger()
+
+    expect(pressables().slice(-2)).toEqual([expect.objectContaining({ accessibilityRole: 'radio', accessibilityLabel: 'Easy', 'aria-checked': false }), expect.objectContaining({ accessibilityRole: 'radio', accessibilityLabel: 'Hard', 'aria-checked': true })])
+    expect((ScrollView as unknown as jest.Mock).mock.calls.at(-1)[0]).toMatchObject({ accessibilityRole: 'radiogroup', accessibilityLabel: 'CPU level' })
   })
 })
 

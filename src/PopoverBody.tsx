@@ -15,6 +15,10 @@ const CARET_DIP = 1
 // rounded corner meets the box's curved border at an angle and leaves a jagged notch where they
 // cross, so a box aligned to one side keeps its caret's base on the straight part of the edge.
 const BOX_RADIUS = 12
+// The strip or point the box hangs off is this thick, never 0: iOS leaves everything inside a view with no
+// size out of its accessibility tree, so VoiceOver couldn't reach an open menu at all. It lies outside the
+// trigger's wrapper by its own thickness, so the edge the box is placed against is still the wrapper's.
+const ANCHOR_SIZE = 1
 
 interface Props {
   visible: boolean
@@ -87,8 +91,8 @@ const claimTouch = () => true
 // against the space its containing view was offered rather than its real size. In a wrapping row
 // (a loadout's options on a narrow phone) that space is the whole multi-line row, so a menu in the
 // first line opened a full row below its trigger. Plain insets use the view's measured size, so the
-// box now hangs off a zero-height strip pinned to the wrapper's bottom edge (`bottom: 0`) or top edge
-// (`top: 0`), spanning its width, and sits at the strip's `top: 0` or `bottom: 0`. The web never had
+// box now hangs off a thin strip just past the wrapper's bottom edge or top edge (ANCHOR_SIZE), spanning
+// its width, and sits at the strip's `top: 0` or `bottom: 0`, which is that edge. The web never had
 // the errata and lands exactly where it did.
 export function PopoverBody({ visible, children, align = 'center', verticalAlign = 'below', caretColor, caretBorderColor, caretBorderWidth = 1, triggerSize = 0, cornerRadius = BOX_RADIUS, side, sideOffset = 0, triggerHeight = triggerSize, hidden = false, shift = 0 }: Props) {
   // The box hangs outside its row, and a page that drops its off-screen children would take it with one
@@ -100,7 +104,7 @@ export function PopoverBody({ visible, children, align = 'center', verticalAlign
   const hiddenStyle = hidden && styles.hidden
   const pointerEvents = hidden ? 'none' : undefined
 
-  // Beside the trigger: the box hangs off a zero-size point pinned to the wrapper's right edge (opening
+  // Beside the trigger: the box hangs off a tiny point just past the wrapper's right edge (opening
   // right) or left edge (opening left), its top `sideOffset` below the wrapper's top. No percentage
   // inset, for the same reason as above and below (see the comment over PopoverBody). The caret sits
   // on the box's near edge, pointing sideways, centred on the trigger's middle but kept past the
@@ -233,38 +237,38 @@ const styles = StyleSheet.create({
   contentRight: {
     right: 0
   },
-  // The zero-height strip the box hangs off, spanning the trigger's wrapper (see PopoverBody's
+  // The strip the box hangs off, spanning the trigger's wrapper (see ANCHOR_SIZE, and PopoverBody's
   // comment for why it isn't a percentage inset). Its zIndex matches the box's, so on the web, where
   // every positioned view is its own stacking context, the box still paints over later siblings.
   edge: {
-    height: 0,
+    height: ANCHOR_SIZE,
     left: 0,
     position: 'absolute',
     right: 0,
     zIndex: 50
   },
   edgeBottom: {
-    bottom: 0
+    bottom: -ANCHOR_SIZE
   },
   edgeTop: {
-    top: 0
+    top: -ANCHOR_SIZE
   },
   hidden: {
     opacity: 0
   },
-  // The zero-size point a box beside its trigger hangs off, at the wrapper's top on one side. Its
+  // The point a box beside its trigger hangs off, at the wrapper's top on one side. Its
   // zIndex matches the box's, as the strip's above.
   sideEdge: {
-    height: 0,
+    height: ANCHOR_SIZE,
     position: 'absolute',
     top: 0,
-    width: 0,
+    width: ANCHOR_SIZE,
     zIndex: 50
   },
   sideEdgeLeft: {
-    left: 0
+    left: -ANCHOR_SIZE
   },
   sideEdgeRight: {
-    right: 0
+    right: -ANCHOR_SIZE
   }
 })

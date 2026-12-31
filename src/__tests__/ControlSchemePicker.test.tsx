@@ -53,10 +53,11 @@ async function renderPicker(overrides: Partial<Omit<ControlSchemePickerProps<Sch
   return { ...result, hostBoxRef }
 }
 
+// Its label is the setting's name, then the scheme picked.
 function triggerProps(label = 'Control scheme') {
   const calls = (IconButton as jest.Mock).mock.calls
   for (let i = calls.length - 1; i >= 0; i--) {
-    if (calls[i][0]?.accessibilityLabel === label) return calls[i][0]
+    if (calls[i][0]?.accessibilityLabel.split(': ')[0] === label) return calls[i][0]
   }
   throw new Error(`no trigger IconButton call found for accessibilityLabel "${label}"`)
 }
@@ -118,7 +119,7 @@ describe('ControlSchemePicker', () => {
       ;(useIsTouchPrimaryDevice as jest.Mock).mockReturnValue(false)
       await renderPicker()
 
-      expect(triggerProps().accessibilityLabel).toBe('Control scheme')
+      expect(triggerProps().accessibilityLabel).toBe('Control scheme: Mouse')
     })
 
     it('renders nothing on web while touch-primary (a phone/tablet browser)', async () => {
@@ -134,7 +135,7 @@ describe('ControlSchemePicker', () => {
       ;(useIsTouchPrimaryDevice as jest.Mock).mockReturnValue(false)
       await renderPicker()
 
-      expect(triggerProps().accessibilityLabel).toBe('Control scheme')
+      expect(triggerProps().accessibilityLabel).toBe('Control scheme: Mouse')
     })
   })
 

@@ -99,13 +99,13 @@ async function settle() {
   })
 }
 
-// Grabs the trigger's own IconButton call (identified by accessibilityLabel, since a test may render
-// more than one dropdown/trigger) rather than assuming call order - the mock's call list accumulates
+// Grabs the trigger's own IconButton call (identified by the setting's name, which its accessibilityLabel
+// starts with, since a test may render more than one dropdown/trigger) rather than assuming call order - the mock's call list accumulates
 // across every re-render within the test.
 function triggerProps(label = TRIGGER_LABEL) {
   const calls = (IconButton as jest.Mock).mock.calls
   for (let i = calls.length - 1; i >= 0; i--) {
-    if (calls[i][0]?.accessibilityLabel === label) return calls[i][0]
+    if (calls[i][0]?.accessibilityLabel.split(': ')[0] === label) return calls[i][0]
   }
   throw new Error(`no trigger IconButton call found for accessibilityLabel "${label}"`)
 }
@@ -600,3 +600,54 @@ function StyleSheetFlatten(style: unknown): Record<string, unknown> {
   if (Array.isArray(style)) return Object.assign({}, ...style.map(StyleSheetFlatten))
   return style as Record<string, unknown>
 }
+
+// What a screen reader is told: a role, a name and a state for the trigger and for every row, the states as aria-*
+// props, since react-native-web drops accessibilityState (React Native reads both).
+describe('for a screen reader', () => {
+  // The latest press target or group with this label.
+  const pressable = (label: string) => (TouchableRipple as unknown as jest.Mock).mock.calls.map(([props]) => props).findLast((props) => props.accessibilityLabel === label)
+  const groups = () => [...new Set(mockViewRender.mock.calls.filter(([props]) => props.accessibilityRole === 'radiogroup').map(([props]) => props.accessibilityLabel))]
+
+  it('names the trigger with its pick and says whether its menu is open', async () => {
+    await renderDropdown([makeSingle({ value: 'b' })], { accessibilityLabel: 'Board size' })
+    expect(triggerProps('Board size')).toMatchObject({ accessibilityLabel: 'Board size: Bravo', 'aria-expanded': false })
+
+    await open('Board size')
+    expect(triggerProps('Board size')).toMatchObject({ 'aria-expanded': true })
+  })
+
+  it('leaves the pick off a trigger whose value is none of its options', async () => {
+    await renderDropdown([makeSingle({ value: 'gone' })], { accessibilityLabel: 'Board size' })
+    expect(triggerProps('Board size').accessibilityLabel).toBe('Board size')
+  })
+
+  it("reads a single-select section's rows as one set of radios, with their descriptions and what's taken", async () => {
+    const options = [
+      { value: 'a', label: 'Alpha', description: 'The first one' },
+      { value: 'b', label: 'Bravo' },
+      { value: 'c', label: 'Charlie' }
+    ]
+    await renderDropdown([makeSingle({ options, takenValue: 'c' })], { accessibilityLabel: 'Letter' })
+    await open('Letter')
+
+    expect(pressable('Alpha, The first one')).toMatchObject({ accessibilityRole: 'radio', 'aria-checked': true })
+    expect(pressable('Bravo')).toMatchObject({ accessibilityRole: 'radio', 'aria-checked': false })
+    expect(pressable('Charlie, taken')).toMatchObject({ accessibilityRole: 'radio', 'aria-checked': false, disabled: true })
+    expect(groups()).toEqual(['Letter'])
+  })
+
+  it('names each set by its own title, or the setting where it has none', async () => {
+    await renderDropdown([makeSingle(), makeSingle({ id: 'second', title: 'Tip-off' }), makeMulti()], { accessibilityLabel: 'Match rules', title: null })
+    await open('Match rules')
+    expect(groups()).toEqual(['Match rules', 'Tip-off'])
+  })
+
+  it("reads a multi-select section's rows as checkboxes, and All as a button", async () => {
+    await renderDropdown([makeMulti({ value: ['y'], allClear: true })])
+    await open()
+
+    expect(pressable('Xray')).toMatchObject({ accessibilityRole: 'checkbox', 'aria-checked': false })
+    expect(pressable('Yankee')).toMatchObject({ accessibilityRole: 'checkbox', 'aria-checked': true })
+    expect(pressable('All')).toMatchObject({ accessibilityRole: 'button' })
+  })
+})

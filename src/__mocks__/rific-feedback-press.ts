@@ -2,6 +2,7 @@ import React from 'react'
 
 const stub = ({ children }: { children?: React.ReactNode }) => children ?? null
 
+export const Pressable = jest.fn(stub)
 export const TouchableRipple = jest.fn(stub)
 export const IconButton = jest.fn(() => null)
 export const Button = jest.fn(stub)

@@ -103,6 +103,10 @@ interface Props {
   // of the zone's own boundary. Same shape LabeledDropdown's/SectionedDropdown's own alignOverride
   // takes; omit for the ordinary case (a popover with nothing but the screen edge to avoid).
   alignOverride?: AlignResult
+  // What a screen reader calls the trigger, before the name of the color in effect ("Color: Red", or "Color"
+  // alone for a color that isn't one of `swatches`), and the open grid. Defaults to 'Color': say whose it is
+  // where there's more than one ('Player 1 color'). Each swatch is read by its own label.
+  accessibilityLabel?: string
   // Trigger glyph - defaults to a plain palette. Pass a distinct icon per slot (e.g. a face for a
   // human, a robot for CPU) to convey identity through the icon itself. Overridden by `tag` below
   // when present.
@@ -143,7 +147,7 @@ function SwatchDrawing({ size, children }: { size: number; children: ReactNode }
 // Renders inline rather than as a full-screen modal, scoped to its own panel - a modal color
 // picker would block the whole screen for one player while another can't touch their own panel at
 // the same time, which defeats the point of a split-screen lobby.
-export function InlineColorPicker({ id, host, value, onChange, previewValue, swatches = defaultColors, takenValue, takenValues, allowSwapTaken, dark, align: forcedAlign, alignOverride, icon = 'palette', tag, labelFontFamily = MONO_FONT, autoDismiss = true, columns, size = DEFAULT_SIZE, renderSwatch, bounds }: Props) {
+export function InlineColorPicker({ id, host, value, onChange, previewValue, swatches = defaultColors, takenValue, takenValues, allowSwapTaken, dark, align: forcedAlign, alignOverride, accessibilityLabel = 'Color', icon = 'palette', tag, labelFontFamily = MONO_FONT, autoDismiss = true, columns, size = DEFAULT_SIZE, renderSwatch, bounds }: Props) {
   const { width: windowWidth } = useWindowDimensions()
   const { width: gridWidth, height: gridHeight } = getInlineColorPickerContentSize(swatches.length, windowWidth, columns)
   const displayFor = previewValue ?? ((hex: string) => hex)
@@ -169,10 +173,11 @@ export function InlineColorPicker({ id, host, value, onChange, previewValue, swa
   // ratio instead, since a single emoji is closer in visual weight to an icon glyph than to text.
   const tagFontSize = size * (tag && EMOJI_PATTERN.test(tag) ? 0.6 : 0.4)
   const triggerDrawing = renderSwatch?.(displayValue, size, 'trigger') ?? null
+  const colorName = swatches.find((swatch) => swatch.value.toLowerCase() === value.toLowerCase())?.label
 
   return (
     <View style={[styles.anchor, open && styles.anchorOpen]}>
-      <TouchableRipple onPress={() => host.toggle(id)} borderless style={[styles.trigger, triggerDrawing === null && { backgroundColor: displayValue }, { borderRadius: size / 2, height: size, width: size }]}>
+      <TouchableRipple onPress={() => host.toggle(id)} borderless style={[styles.trigger, triggerDrawing === null && { backgroundColor: displayValue }, { borderRadius: size / 2, height: size, width: size }]} accessibilityRole='button' accessibilityLabel={colorName ? `${accessibilityLabel}: ${colorName}` : accessibilityLabel} aria-expanded={open}>
         <View ref={triggerRef} collapsable={false} style={styles.triggerMeasure}>
           {triggerDrawing !== null && <SwatchDrawing size={size}>{triggerDrawing}</SwatchDrawing>}
           {/* Sized as a fraction of the trigger's own diameter rather than a fixed pixel size, so
@@ -199,7 +204,7 @@ export function InlineColorPicker({ id, host, value, onChange, previewValue, swa
         landscape screen with the trigger row near the top, same case SectionedDropdown's own
         ScrollView exists for. */}
         <MenuSurfaceFrame color={displayValue} dark={dark}>
-          <ScrollView style={[styles.swatches, boxStyle, { width: swatchesWidth, maxHeight }]} contentContainerStyle={styles.swatchesContent} showsVerticalScrollIndicator={false}>
+          <ScrollView style={[styles.swatches, boxStyle, { width: swatchesWidth, maxHeight }]} contentContainerStyle={styles.swatchesContent} showsVerticalScrollIndicator={false} accessibilityRole='radiogroup' accessibilityLabel={accessibilityLabel}>
             {swatches.map((swatch) => {
               const selected = swatch.value.toLowerCase() === value.toLowerCase()
               const swatchColor = swatch.value.toLowerCase()
@@ -220,6 +225,9 @@ export function InlineColorPicker({ id, host, value, onChange, previewValue, swa
                   }}
                   borderless
                   style={[styles.swatch, drawing === null && { backgroundColor: swatchDisplay }, selected && styles.swatchSelected, taken && !swappable && styles.swatchTaken]}
+                  accessibilityRole='radio'
+                  accessibilityLabel={swappable ? `${swatch.label}, swap` : taken ? `${swatch.label}, taken` : swatch.label}
+                  aria-checked={selected}
                 >
                   {/* TouchableRipple takes one child, so a drawing and its mark share a face that fills
                   the circle inside the ring. */}

@@ -1,3 +1,4 @@
+import { getContrastColor, getContrastRatio, useAutoPaperTheme } from '@rific/auto-paper'
 import { LetteringProvider } from '@rific/dialogs'
 import { TouchableRipple } from '@rific/feedback-press'
 import { render, screen } from '@testing-library/react'
@@ -31,6 +32,30 @@ describe('ReadyButton', () => {
     const props = (TouchableRipple as jest.Mock).mock.calls[0][0]
     const entries = flatten(props.style)
     expect(entries.some((entry) => entry.backgroundColor === '#00ff00')).toBe(true)
+  })
+
+  it('writes the ready label in the ink that reads on the color, and the unready one in the color', () => {
+    ;(getContrastColor as jest.Mock).mockReturnValueOnce('#ffffff')
+    render(<ReadyButton color='#3f51b5' ready onToggleReady={jest.fn()} />)
+    render(<ReadyButton color='#3f51b5' ready={false} onToggleReady={jest.fn()} />)
+
+    expect(getContrastColor).toHaveBeenCalledWith('#3f51b5')
+    const inks = (Text as unknown as jest.Mock).mock.calls.map(([props]) => flatten(props.style).findLast((entry) => entry.color)?.color)
+    expect(inks).toEqual(['#ffffff', '#3f51b5'])
+  })
+
+  it('writes the unready label in a shade of the color that reads on the screen, the outline keeping the color', () => {
+    ;(useAutoPaperTheme as jest.Mock).mockReturnValueOnce({ dark: true })
+    render(<ReadyButton color='#fdd835' ready={false} onToggleReady={jest.fn()} />)
+    render(<ReadyButton color='#fdd835' ready={false} onToggleReady={jest.fn()} />)
+    render(<ReadyButton color='#fdd835' ready={false} onToggleReady={jest.fn()} dark />)
+
+    const [themeDark, themeLight, saidDark] = (Text as unknown as jest.Mock).mock.calls.map(([props]) => flatten(props.style).findLast((entry) => entry.color)?.color)
+    expect(themeDark).toBe('#fdd835')
+    expect(getContrastRatio(themeLight as string, '#ffffff')).toBeGreaterThanOrEqual(4.5)
+    expect(saidDark).toBe('#fdd835')
+    const outlines = (TouchableRipple as jest.Mock).mock.calls.map(([props]) => flatten(props.style).findLast((entry) => entry.borderColor)?.borderColor)
+    expect(outlines).toEqual(['#fdd835', '#fdd835', '#fdd835'])
   })
 
   it('says its own label in place of READY?, read with its hint, in either look', () => {
@@ -138,9 +163,9 @@ describe('ReadyButton', () => {
     const lettered = (button: React.ReactElement) => render(<LetteringProvider label={LABEL}>{button}</LetteringProvider>)
 
     it('letters the outline look over its monospace bold, in the seat color', () => {
-      lettered(<ReadyButton color='#ff0000' ready={false} onToggleReady={jest.fn()} />)
+      lettered(<ReadyButton color='#9d2d53' ready={false} onToggleReady={jest.fn()} />)
 
-      expect(labelStyle()).toEqual({ fontFamily: 'AlphaSketchBold', fontWeight: 'normal', textTransform: 'uppercase', fontSize: 14, lineHeight: 20, letterSpacing: 0, color: '#ff0000' })
+      expect(labelStyle()).toEqual({ fontFamily: 'AlphaSketchBold', fontWeight: 'normal', textTransform: 'uppercase', fontSize: 14, lineHeight: 20, letterSpacing: 0, color: '#9d2d53' })
     })
 
     it("letters the pill look over its 13pt bold, in the label's own color", () => {
@@ -158,8 +183,8 @@ describe('ReadyButton', () => {
     })
 
     it('changes nothing without the provider: monospace bold outlined, the theme font on the pill', () => {
-      render(<ReadyButton color='#ff0000' ready={false} onToggleReady={jest.fn()} />)
-      expect(labelStyle()).toEqual({ fontFamily: MONO_FONT, fontWeight: 'bold', color: '#ff0000' })
+      render(<ReadyButton color='#9d2d53' ready={false} onToggleReady={jest.fn()} />)
+      expect(labelStyle()).toEqual({ fontFamily: MONO_FONT, fontWeight: 'bold', color: '#9d2d53' })
 
       render(<ReadyButton color='#9d2d53' ready={false} onToggleReady={jest.fn()} surfaceColor='#fffbff' />)
       expect(labelStyle()).toEqual({ fontSize: 13, fontWeight: '700', letterSpacing: 1, color: '#000000' })

@@ -1,4 +1,5 @@
-import { Pressable, StyleProp, StyleSheet, ViewStyle } from 'react-native'
+import { Pressable } from '@rific/feedback-press'
+import { StyleProp, StyleSheet, ViewStyle } from 'react-native'
 
 interface Props {
   active: boolean
@@ -14,7 +15,8 @@ interface Props {
 // directly tappable (later siblings paint on top of this), while a tap on genuinely empty space
 // falls through to this and closes whatever's open. Unmounts entirely rather than always rendering
 // an inert Pressable, so an idle zone never sits in the way of anything for no reason.
+// Silent: closing something by tapping away from it isn't a press of anything (the fleet's rule for backdrops).
 export function PressAwayOverlay({ active, onPress, style }: Props) {
   if (!active) return null
-  return <Pressable accessibilityLabel='Dismiss' accessibilityRole='button' onPress={onPress} style={[StyleSheet.absoluteFill, style]} />
+  return <Pressable accessibilityLabel='Dismiss' accessibilityRole='button' hapticDisabled soundDisabled onPress={onPress} style={[StyleSheet.absoluteFill, style]} />
 }

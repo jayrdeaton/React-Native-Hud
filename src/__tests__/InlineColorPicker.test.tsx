@@ -38,6 +38,7 @@ interface HarnessProps {
   takenValues?: readonly string[]
   allowSwapTaken?: boolean
   tag?: string
+  accessibilityLabel?: string
   autoDismiss?: boolean
   columns?: number
   alignOverride?: Parameters<typeof InlineColorPicker>[0]['alignOverride']
@@ -506,6 +507,45 @@ describe('InlineColorPicker', () => {
 
       expect(useAutoAlign).toHaveBeenCalled()
     })
+  })
+})
+
+describe('for a screen reader', () => {
+  const pressables = () => (TouchableRipple as jest.Mock).mock.calls.map(([props]) => props)
+  const swatch = (label: string) => pressables().findLast((props) => props.accessibilityRole === 'radio' && props.accessibilityLabel === label)
+  const trigger = () => pressables().findLast((props) => props.accessibilityRole === 'button')
+  const [red, coral, orange] = defaultColors
+
+  it('names the trigger with the color in effect and says whether the grid is open', () => {
+    render(<Harness onHost={jest.fn()} value={red.value.toUpperCase()} onChange={jest.fn()} />)
+    expect(trigger()).toMatchObject({ accessibilityLabel: `Color: ${red.label}`, 'aria-expanded': false })
+
+    act(() => triggerOnPress()())
+    expect(trigger()).toMatchObject({ 'aria-expanded': true })
+  })
+
+  it("takes a label saying whose color it is, alone for a color that isn't a swatch", () => {
+    const { rerender } = render(<Harness onHost={jest.fn()} value={red.value} onChange={jest.fn()} accessibilityLabel='Player 1 color' />)
+    expect(trigger()).toMatchObject({ accessibilityLabel: `Player 1 color: ${red.label}` })
+
+    rerender(<Harness onHost={jest.fn()} value='#123456' onChange={jest.fn()} accessibilityLabel='Player 1 color' />)
+    expect(trigger()).toMatchObject({ accessibilityLabel: 'Player 1 color' })
+  })
+
+  it("reads the swatches as radios by their names, the pick checked and another seat's taken", () => {
+    render(<Harness onHost={jest.fn()} value={red.value} takenValue={coral.value} onChange={jest.fn()} accessibilityLabel='Player 1 color' />)
+    act(() => triggerOnPress()())
+
+    expect(swatch(red.label)).toMatchObject({ 'aria-checked': true })
+    expect(swatch(`${coral.label}, taken`)).toMatchObject({ 'aria-checked': false, disabled: true })
+    expect(swatch(orange.label)).toMatchObject({ 'aria-checked': false })
+    expect((ScrollView as unknown as jest.Mock).mock.calls.at(-1)[0]).toMatchObject({ accessibilityRole: 'radiogroup', accessibilityLabel: 'Player 1 color' })
+  })
+
+  it('says a taken swatch that can be picked is a swap', () => {
+    render(<Harness onHost={jest.fn()} value={red.value} takenValue={coral.value} allowSwapTaken onChange={jest.fn()} />)
+    act(() => triggerOnPress()())
+    expect(swatch(`${coral.label}, swap`).disabled).toBeFalsy()
   })
 })
 

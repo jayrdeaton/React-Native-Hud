@@ -38,6 +38,9 @@ interface Props<T extends string> {
   onChange: (value: T) => void
   color: string
   dark: boolean
+  // What the trigger picks, for a screen reader, before the option picked ("CPU level: Hard"). The trigger
+  // shows only the option, so without this that's all it's read as.
+  accessibilityLabel?: string
   // Forces a specific horizontal alignment instead of letting whichever placement result applies
   // (see alignOverride below) decide. Matches PopoverBody's own align prop meaning.
   align?: 'left' | 'right' | 'center'
@@ -56,7 +59,7 @@ interface Props<T extends string> {
 // reads more like "who/what you're playing" than "a game setting" (a CPU seat's own difficulty,
 // occupying the same slot a human seat's ProfilePicker would), the always-visible text label
 // carries more of the meaning than an icon would on its own.
-export function LabeledDropdown<T extends string>({ id, host, options, value, onChange, color, dark, align: forcedAlign, alignOverride }: Props<T>) {
+export function LabeledDropdown<T extends string>({ id, host, options, value, onChange, color, dark, accessibilityLabel, align: forcedAlign, alignOverride }: Props<T>) {
   const { boxStyle, caret, text: fg } = useMenuLook({ color, dark, borderWidth: MENU_BORDER_WIDTH })
 
   const open = host.openId === id
@@ -74,6 +77,8 @@ export function LabeledDropdown<T extends string>({ id, host, options, value, on
   // Slid only where the placement chose the alignment it's slid from.
   const shift = forcedAlign ? undefined : placement.shift
 
+  const triggerLabel = [accessibilityLabel, selected?.label].filter(Boolean).join(': ')
+
   const handleSelect = (option: LabeledDropdownOption<T>) => {
     onChange(option.value)
     host.close()
@@ -81,7 +86,7 @@ export function LabeledDropdown<T extends string>({ id, host, options, value, on
 
   return (
     <View style={[styles.anchor, open && styles.anchorOpen]}>
-      <TouchableRipple onPress={() => host.toggle(id)} style={styles.trigger}>
+      <TouchableRipple onPress={() => host.toggle(id)} style={styles.trigger} accessibilityRole='button' accessibilityLabel={triggerLabel} aria-expanded={open}>
         <View ref={triggerRef} collapsable={false} style={styles.triggerInner}>
           <Text style={[styles.triggerLabel, { color }]} numberOfLines={1}>
             {(selected?.label ?? '').toUpperCase()}
@@ -93,12 +98,12 @@ export function LabeledDropdown<T extends string>({ id, host, options, value, on
       {/* Gated on `measured`, not just `open` - see InlineColorPicker's identical fix. */}
       <PopoverBody visible={open && measured} align={align} verticalAlign={verticalAlign} shift={shift} {...caret} triggerSize={TRIGGER_HEIGHT}>
         <MenuSurfaceFrame color={color} dark={dark}>
-          <ScrollView style={[styles.menu, boxStyle, { width: POPOVER_WIDTH, maxHeight }]} contentContainerStyle={styles.menuContent} showsVerticalScrollIndicator={false}>
+          <ScrollView style={[styles.menu, boxStyle, { width: POPOVER_WIDTH, maxHeight }]} contentContainerStyle={styles.menuContent} showsVerticalScrollIndicator={false} accessibilityRole='radiogroup' accessibilityLabel={accessibilityLabel}>
             {options.map((option) => {
               const isSelected = option.value === value
               const onColor = getContrastColor(color)
               return (
-                <TouchableRipple key={option.value} onPress={() => handleSelect(option)} style={[styles.row, isSelected && { backgroundColor: color }]}>
+                <TouchableRipple key={option.value} onPress={() => handleSelect(option)} style={[styles.row, isSelected && { backgroundColor: color }]} accessibilityRole='radio' accessibilityLabel={option.label} aria-checked={isSelected}>
                   <View style={styles.rowInner}>
                     {option.icon && <Icon source={option.icon} size={18} color={isSelected ? onColor : fg} />}
                     <Text style={[styles.rowLabel, { color: isSelected ? onColor : fg }]} numberOfLines={1}>

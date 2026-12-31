@@ -76,7 +76,7 @@ function rowRipple(label: string) {
 const texts = () => (Text as unknown as jest.Mock).mock.calls.map(([props]) => props.children).filter((child) => typeof child === 'string')
 
 // Whether a mocked element tree holds a string child equal to `label` (the menu's option rows are
-// TouchableRipples told nothing but what they draw).
+// TouchableRipples).
 function containsLabel(node: unknown, label: string): boolean {
   if (node == null || typeof node === 'boolean') return false
   if (typeof node === 'string' || typeof node === 'number') return String(node) === label
@@ -86,7 +86,7 @@ function containsLabel(node: unknown, label: string): boolean {
 }
 
 // The latest menu row drawing `label`.
-const menuRow = (label: string) => (TouchableRipple as unknown as jest.Mock).mock.calls.findLast(([props]) => !props.accessibilityLabel && containsLabel(props.children, label))![0]
+const menuRow = (label: string) => (TouchableRipple as unknown as jest.Mock).mock.calls.findLast(([props]) => ['radio', 'checkbox'].includes(props.accessibilityRole) && containsLabel(props.children, label))![0]
 
 const openMenus = () => (PopoverBody as unknown as jest.Mock).mock.calls.filter(([props]) => props.visible)
 
@@ -173,8 +173,10 @@ describe('SectionedDropdown as a list (OptionGroup, not compact)', () => {
     expect(gauges().at(-1)).toEqual(expect.objectContaining({ segments: 3, lit: [0, 2] }))
 
     // Its menu is the dial's: under the dial's id, both sections in it; flipping Rink keeps it open.
+    expect(rowRipple('Board: Classic + Rink')).toMatchObject({ accessibilityRole: 'button', 'aria-expanded': false })
     act(() => rowRipple('Board: Classic + Rink').onPress())
     await settle()
+    expect(rowRipple('Board: Classic + Rink')).toMatchObject({ 'aria-expanded': true })
     expect(hostBoxRef.current!.openId).toBe('board')
     expect(texts()).toEqual(expect.arrayContaining(['Gauntlet', 'Rink']))
     act(() => menuRow('Rink').onPress())
@@ -197,7 +199,7 @@ describe('SectionedDropdown as a list (OptionGroup, not compact)', () => {
     await settle()
 
     // Rink: a toggle row, off, on the surface's grey, with no menu and no gauge.
-    expect(rowRipple('Rink off')).toEqual(expect.objectContaining({ accessibilityRole: 'switch', accessibilityState: { checked: false } }))
+    expect(rowRipple('Rink off')).toEqual(expect.objectContaining({ accessibilityRole: 'switch', 'aria-checked': false }))
     expect(texts()).toEqual(expect.arrayContaining(['Rink', 'Rounded corners + net pocket']))
     expect(badges()).toEqual([{ source: 'rounded-corner', ...OFF }])
     expect(gauges()).toEqual([])
@@ -210,6 +212,7 @@ describe('SectionedDropdown as a list (OptionGroup, not compact)', () => {
     await settle()
 
     expect(badges()).toEqual(expect.arrayContaining([{ source: 'rounded-corner', ...ON }]))
+    expect(rowRipple('Rink on')).toMatchObject({ 'aria-checked': true })
     act(() => rowRipple('Rink on').onPress())
     expect(onRink).toHaveBeenLastCalledWith([])
   })
@@ -315,12 +318,12 @@ describe('SectionedDropdown as a list (OptionGroup, not compact)', () => {
       </List>
     )
     await settle()
-    expect(IconButton).toHaveBeenCalledWith(expect.objectContaining({ accessibilityLabel: 'Board' }), undefined)
+    expect(IconButton).toHaveBeenCalledWith(expect.objectContaining({ accessibilityLabel: 'Board: Classic' }), undefined)
     ;(IconButton as jest.Mock).mockClear()
 
     render(<List hostBoxRef={{ current: null }}>{(host) => <SectionedDropdown compact id='speed' host={host} icon='speedometer' accessibilityLabel='Speed' sections={matchRules()} {...look} />}</List>)
     await settle()
-    expect(IconButton).toHaveBeenCalledWith(expect.objectContaining({ accessibilityLabel: 'Speed' }), undefined)
+    expect(IconButton).toHaveBeenCalledWith(expect.objectContaining({ accessibilityLabel: 'Speed: First to 5' }), undefined)
   })
 })
 

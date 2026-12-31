@@ -1,10 +1,11 @@
-import { getTintTextColor } from '@rific/auto-paper'
+import { getContrastColor, getTintTextColor, useAutoPaperTheme } from '@rific/auto-paper'
 import { useLettering } from '@rific/dialogs'
 import { TouchableRipple } from '@rific/feedback-press'
 import { StyleProp, StyleSheet, TextStyle, ViewStyle } from 'react-native'
 import { Text } from 'react-native-paper'
 
 import { MONO_FONT } from './fonts'
+import { readableOn } from './readableOn'
 
 interface Props {
   color: string
@@ -25,7 +26,9 @@ interface Props {
   // (`dark`), and once ready it fills with `color` and its label turns to that color's own ink.
   // Unset keeps the outline on a plain black or white screen.
   surfaceColor?: string
-  // Only read with `surfaceColor`: the not-ready label's white (dark) or black, as the seat buttons'.
+  // Whether the screen is dark, the theme's own when unset. Until ready, the pill's label is white on a dark screen and
+  // black on a light one, as the seat buttons', and the outline's is a shade of `color` that reads on it (a yellow
+  // seat's was all but invisible on white; Jay, 2026-12-31).
   dark?: boolean
   // In place of READY? (and READY ✓ once ready), for a button that says what it starts: AlphaTastic's NEW PUZZLE,
   // or CONTINUE beside a NEW (Jay, 2026-12-16). It's also what a screen reader hears.
@@ -41,7 +44,9 @@ const PILL_HEIGHT = 44
 // Standalone toggle so it can render either embedded in a per-player panel or centered on its own
 // below a shared row - e.g. a vs-CPU mode with only one human player needs just one Ready toggle,
 // not one tucked under each slot.
-export function ReadyButton({ color, ready, onToggleReady, style, labelFontFamily, surfaceColor, dark = false, label: labelText, accessibilityHint }: Props) {
+export function ReadyButton({ color, ready, onToggleReady, style, labelFontFamily, surfaceColor, dark: darkProp, label: labelText, accessibilityHint }: Props) {
+  const theme = useAutoPaperTheme()
+  const dark = darkProp ?? theme.dark
   const label = labelText ?? (ready ? 'READY ✓' : 'READY?')
   // A game's label lettering (AlphaTastic's sketch capitals, 2026-11-25) over each look's own type, as on the seat
   // buttons beside it (@tastic/profile's pills). An explicit labelFontFamily still wins over its font, and the label's
@@ -61,7 +66,8 @@ export function ReadyButton({ color, ready, onToggleReady, style, labelFontFamil
 
   const readyButtonStyle = [styles.readyButton, { borderColor: color }, ready && { backgroundColor: color }, style]
   const labelTextStyle: TextStyle = { fontFamily: MONO_FONT, fontWeight: 'bold' }
-  const labelColorStyle = { color: ready ? '#000000' : color }
+  // Black or white by the seat's color, as the icon on that seat's InlineColorPicker is
+  const labelColorStyle = { color: ready ? getContrastColor(color) : readableOn(color, dark ? '#000000' : '#FFFFFF') }
 
   return (
     <TouchableRipple onPress={onToggleReady} borderless style={readyButtonStyle} accessibilityRole='button' accessibilityLabel={label} accessibilityHint={accessibilityHint}>
