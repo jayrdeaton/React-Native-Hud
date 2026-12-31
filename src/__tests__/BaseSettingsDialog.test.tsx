@@ -1,6 +1,7 @@
-import { AutoAppearancePicker, Dialog, FadingScrollView, useBlurModule, useThemeSettings } from '@rific/auto-paper'
+import { AutoAppearancePicker, Dialog, useBlurModule, useThemeSettings } from '@rific/auto-paper'
 import { useExpoKeepAwake, useKeepAwakeSettings } from '@rific/core'
 import { Button, SegmentedButtons, SoundContext, TouchableRipple, useHapticSettings, useMusicSettings, useSoundSettings } from '@rific/feedback-press'
+import { FadingScrollView } from '@rific/scroll-view/fading'
 import { useUpdater } from '@rific/updater'
 import { useIsTouchPrimaryDevice } from '@tastic/core'
 import { act, render } from '@testing-library/react'

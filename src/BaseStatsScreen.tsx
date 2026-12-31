@@ -1,5 +1,6 @@
-import { FadingScrollView, useAutoPaperTheme } from '@rific/auto-paper'
+import { useAutoPaperTheme } from '@rific/auto-paper'
 import { Button, IconButton } from '@rific/feedback-press'
+import { FadingScrollView } from '@rific/scroll-view/fading'
 import { ReactNode, useState } from 'react'
 import { type Insets, Platform, type StyleProp, StyleSheet, type TextStyle, useWindowDimensions, View } from 'react-native'
 import { Text } from 'react-native-paper'

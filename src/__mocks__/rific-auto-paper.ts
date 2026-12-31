@@ -56,13 +56,6 @@ export const Dialog = Object.assign(
 
 export const AutoAppearancePicker = jest.fn(() => null)
 
-// FadingScrollView (BaseSettingsDialog's rows) is a pass-through to the react-native mock's ScrollView, so
-// tests keep reading the rows off ScrollView.mock.calls.
-export const FadingScrollView = jest.fn((props: { children?: React.ReactNode; [key: string]: unknown }) => {
-  const { ScrollView } = jest.requireActual('./react-native')
-  return React.createElement(ScrollView, props, props.children)
-})
-
 // OverlayCard renders on BlurView; the mock is a plain View so tests can find the card and its children.
 export const BlurView = jest.fn(({ children, style, ...rest }: { children?: React.ReactNode; style?: unknown; [key: string]: unknown }) => {
   const { View } = jest.requireActual('react-native')

@@ -1218,7 +1218,8 @@ resolve module".
 | `react`, `react-native` | >=19.0.0, >=0.76.0 | every entry |
 | `react-native-paper` | >=5.0.0 | main entry, `./guide`, `./chrome`, `./lobby` |
 | `react-native-reanimated` | >=3.0.0 | main entry (`StaggeredWord`), `./guide`, `./chrome` (`StaggeredWord`) |
-| `@rific/auto-paper` | >=0.13.0 | main entry (`BaseSettingsDialog`'s rows scroll in `FadingScrollView`, first shipped in 0.13.0; it also needs the nested `Portal.Host` first shipped in 0.12.2; `OverlayCard` uses `BlurView` and `useBlur`, and `BaseSettingsDialog`'s Blur row uses `useBlurModule` and `useThemeSettings`, all in 0.12.2), `./guide`, `./chrome`, `./lobby` |
+| `@rific/auto-paper` | >=0.13.0 | main entry (it needs the nested `Portal.Host` first shipped in 0.12.2; `OverlayCard` uses `BlurView` and `useBlur`, and `BaseSettingsDialog`'s Blur row uses `useBlurModule` and `useThemeSettings`, all in 0.12.2), `./guide`, `./chrome`, `./lobby` |
+| `@rific/scroll-view` | >=1.3.0 | main entry and `./chrome`: `BaseSettingsDialog`'s rows scroll in its `FadingScrollView`, as `BaseStatsScreen` and the dropdowns do, from `@rific/scroll-view/fading`. That entry point needs no `react-native-keyboard-controller`. On iOS the fade needs `maskedView` handed to its `FadingScrollConfigProvider` |
 | `@rific/feedback-press` | >=0.14.0 | main entry (`BaseSettingsDialog`'s Music row uses `useMusicSettings`, first shipped in 0.14.0), `./guide`, `./chrome`, `./lobby` |
 | `@rific/core` | >=0.4.0 | main entry and `./chrome`: `BaseSettingsDialog`'s Keep Awake row (`useKeepAwakeSettings`, `useExpoKeepAwake`, first shipped in 0.4.0) |
 | `react-native-safe-area-context` | >=5.0.0 | main entry and `./lobby` (`useZoneClampedAlign`), `./chrome` (`BaseSettingsDialog`) |

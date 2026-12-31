@@ -1,5 +1,5 @@
-import { FadingScrollView } from '@rific/auto-paper'
 import { Button, IconButton } from '@rific/feedback-press'
+import { FadingScrollView } from '@rific/scroll-view/fading'
 import { act, render } from '@testing-library/react'
 import { useEffect } from 'react'
 import { Platform, useWindowDimensions } from 'react-native'

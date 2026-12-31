@@ -124,7 +124,7 @@ Notes: `notes/option-dials.md`.
 - An open menu is headed by its `title`, which defaults to `accessibilityLabel`. `null` hides it. Use `staticIcon` when another dial in the row has the same option icons.
 - A setting that doesn't apply just now is `disabled` in its place, not taken away.
 - `OptionActions` is Randomize and Reset. `SharedActionBand` has its own for the band between two players.
-- `ControlSchemePicker` draws nothing on native or a touch screen.
+- `ControlSchemePicker` draws nothing on a touch screen (`useIsTouchPrimaryDevice`): a phone or tablet, natively or in its browser. It does draw in the iOS app on a Mac.
 - **A game's own look:** `MenuSurfaceProvider` for every menu, `DialFaceProvider` for the dials. Without them the arcade look stays exactly as it is: black or white with a border (Jay). `useMenuLook` is the one place a menu's look is worked out, profile's pickers included.
 
 ## Dialogs
@@ -143,7 +143,7 @@ Notes: `notes/dialogs.md`.
 - **`useQuitConfirmation(hasProgress, onConfirmedBack)`:** `hasProgress` stays a function, read when back is pressed. A plain value makes a loop with the game's own pause. The hook draws no dialog.
 - **An update that arrives by itself is a toast, never a dialog** (Jay: a dialog is "blocking and annoying if youre in a game"). `UpdateToast` is the one every app mounts, and its `hold` keeps it quiet during a match. No opt-in, and no way back to a dialog.
 - Settings' Check for Updates still asks in a `ConfirmDialog`, since there the player asked. It says when the update came out through `releasedLabel`.
-- **Tried and dropped:** a frosted footer behind Done. A scrolling dialog uses auto-paper's `FadingScrollView`.
+- **Tried and dropped:** a frosted footer behind Done. A scrolling dialog uses `FadingScrollView` from `@rific/scroll-view/fading`.
 
 ## Settings
 

@@ -17,6 +17,9 @@ module.exports = require('@infinitetoken/jest-config/react-native')({
     // area-context at module scope for components this package never imports - mocked to just the
     // color utilities actually used (getContrastColor, getBlendedColor, getColorRoles, defaultColors).
     '^@rific/auto-paper$': '<rootDir>/src/__mocks__/rific-auto-paper.ts',
+    // Real @rific/scroll-view/fading resolves to @rific/core's raw .ts source (see the next one) - mocked
+    // to the one component this package draws.
+    '^@rific/scroll-view/fading$': '<rootDir>/src/__mocks__/rific-scroll-view-fading.ts',
     // Real @rific/core resolves to raw .ts source under node_modules through the same export
     // condition as @tastic/core below - mocked to just the Keep Awake hooks BaseSettingsDialog reads.
     '^@rific/core$': '<rootDir>/src/__mocks__/rific-core.ts',

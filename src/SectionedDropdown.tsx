@@ -1,5 +1,6 @@
-import { FadingScrollView, getBlendedColor, getColorRoles, useAutoPaperTheme } from '@rific/auto-paper'
+import { getBlendedColor, getColorRoles, useAutoPaperTheme } from '@rific/auto-paper'
 import { IconButton, TouchableRipple } from '@rific/feedback-press'
+import { FadingScrollView } from '@rific/scroll-view/fading'
 import { useState } from 'react'
 import { type LayoutChangeEvent, type StyleProp, StyleSheet, TextStyle, View } from 'react-native'
 import { Icon, Text } from 'react-native-paper'

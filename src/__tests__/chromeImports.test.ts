@@ -16,7 +16,7 @@ const ENTRY = join(SRC, 'chrome', 'index.ts')
 // this entry needs them (the Settings sheet's touch check and the color picker's clamp, the update flow);
 // Hangman has both. @rific/core is
 // the Settings sheet's Keep Awake setting; every app already has it (feedback-press peers on it).
-const ALLOWED = new Set(['react', 'react-native', 'react-native-paper', 'react-native-reanimated', 'react-native-safe-area-context', '@rific/auto-paper', '@rific/core', '@rific/feedback-press', '@rific/toaster', '@rific/updater', '@tastic/core'])
+const ALLOWED = new Set(['react', 'react-native', 'react-native-paper', 'react-native-reanimated', 'react-native-safe-area-context', '@rific/auto-paper', '@rific/core', '@rific/feedback-press', '@rific/scroll-view/fading', '@rific/toaster', '@rific/updater', '@tastic/core'])
 // Erased at build time, so allowed only as `import type`.
 const TYPE_ONLY_ALLOWED = new Set(['@tastic/achievements'])
 

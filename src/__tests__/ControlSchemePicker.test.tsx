@@ -105,12 +105,20 @@ describe('ControlSchemePicker', () => {
   })
 
   describe('gating', () => {
-    it('renders nothing on native (Platform.OS !== web), even on a non-touch-primary device', async () => {
+    it('renders nothing on a phone or tablet', async () => {
       Platform.OS = 'ios'
-      ;(useIsTouchPrimaryDevice as jest.Mock).mockReturnValue(false)
+      ;(useIsTouchPrimaryDevice as jest.Mock).mockReturnValue(true)
       const { container } = await renderPicker()
 
       expect(container.textContent).toBe('')
+    })
+
+    it('renders the trigger in the iOS app running on a Mac', async () => {
+      Platform.OS = 'ios'
+      ;(useIsTouchPrimaryDevice as jest.Mock).mockReturnValue(false)
+      await renderPicker()
+
+      expect(triggerProps().accessibilityLabel).toBe('Control scheme')
     })
 
     it('renders nothing on web while touch-primary (a phone/tablet browser)', async () => {
