@@ -31,6 +31,8 @@ From the 2026-12-30 audit of the `@rific` and `@tastic` packages. Three more thi
 
 **Release order.** Everything from the audit fits in one pass, so each app is only gone through once. Jay publishes the two new names first with `jrd npm init`.
 
+Stage 1 is built and checked (2026-12-30), and waits for Jay to release it. `@rific/skia-web` is in `~/Developer/React-Native-Skia-Web`.
+
 1. `@rific/core`, `@rific/updater`, `@rific/skia-web`, `@rific/scanner`, `@rific/feedback-press`, `@tastic/edge-guard` and `@tastic/cards`.
 2. `@rific/gestures` (needs core), `@tastic/input` (needs core) and `@rific/dialogs`.
 3. This package, then `@tastic/achievements`, `@tastic/profile`, `@tastic/shell` and `@tastic/wood`.
