@@ -47,6 +47,10 @@ resolved via yalc (`file:.yalc/@tastic/achievements` in `devDependencies`) rathe
 npm-published version, matching this repo's own "Local development (yalc)" flow documented above,
 ahead of `@tastic/achievements` cutting a real release.
 
+**2026-12-30: written out here again, on purpose this time.** That import made every app on `./chrome` install
+`@tastic/achievements` to type-check, games or not, just as it was getting native iOS code (`entries.md`, the
+chrome subpath). `AchievementUnlockList`, main entry only, keeps its `AchievementTier` import.
+
 Both components are exported from `src/index.ts`'s barrel and covered by their own test files
 (`src/__tests__/AchievementCatalogSection.test.tsx`, `src/__tests__/ActivityStatSection.test.tsx`).
 

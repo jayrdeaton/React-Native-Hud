@@ -1,5 +1,4 @@
 import { getBlendedColor, useAutoPaperTheme } from '@rific/auto-paper'
-import type { AchievementCatalogRow } from '@tastic/achievements'
 import { Fragment } from 'react'
 import { StyleSheet } from 'react-native'
 import { Text } from 'react-native-paper'
@@ -7,13 +6,30 @@ import { Text } from 'react-native-paper'
 import { AchievementRow, LOCKED_BADGE_COLOR } from './AchievementRow'
 import { useLettering } from './Lettering'
 
-// AchievementCatalogRow now comes straight from @tastic/achievements' own getAchievementCatalogRows
-// (added in the same 2026-09-18 achievements-scaffolding pass this component belongs to) - no
-// longer duplicated locally now that package has actually published the export (confirmed the two
-// shapes match exactly before wiring this real, type-only peer dependency).
+// The shape of a row from @tastic/achievements' getAchievementCatalogRows, written out here rather than
+// imported, as ActivityStatSection's ActivityStats is. This file is in @tastic/hud/chrome, and an app
+// type-checks that entry's source, so even an `import type` made every app on it install
+// @tastic/achievements, games or not. That package has native iOS code (Game Center), which Expo links
+// from devDependencies too. This component's test builds its rows as that package's own type, so
+// typecheck fails here if the two ever stop fitting.
+interface CatalogRow {
+  id: string
+  icon: string
+  title: string
+  description: string
+  // The tier's color, whether or not the row is unlocked. The badge's color is decided below.
+  tierColor: string
+  // undefined = locked, as is unlockedLabel.
+  unlockedAt?: number
+  unlockedLabel?: string
+  // 0..1, only while locked.
+  progress?: number
+  // A device-wide achievement seen from one profile's own tab.
+  deviceMarker: boolean
+}
 
 interface Props {
-  rows: AchievementCatalogRow[]
+  rows: CatalogRow[]
   label?: string
   // Independently optional overrides for the heading's and rows' colors. fg and sectionBg go to each
   // <AchievementRow> (whose own defaults are the well's, see wellSurface.ts). fgMuted goes to the heading and
@@ -35,7 +51,7 @@ interface Props {
 // Resolves each row's own locked-vs-unlocked badgeColor (tierColor when unlocked,
 // LOCKED_BADGE_COLOR when not) here rather than upstream in row computation, matching
 // AchievementRow's own "badge color is a rendering decision" doc comment - @tastic/achievements'
-// (pending) getAchievementCatalogRows deliberately leaves tierColor unresolved-to-badgeColor for
+// getAchievementCatalogRows deliberately leaves tierColor unresolved-to-badgeColor for
 // the same reason.
 //
 // The check mark and progress bar (AchievementRow's checkColor) are the tier color in dark mode, and

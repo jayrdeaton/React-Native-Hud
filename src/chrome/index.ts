@@ -5,7 +5,8 @@
 // popover pieces (PopoverBody, PressAwayOverlay, usePopoverHost, useAutoAlign) and InlineColorPicker are
 // here for @tastic/profile 0.16+, which imports them from this entry instead of the main barrel so its
 // ProfilePicker and ProfilesScreen work in Hangman. Everything reachable from this file must stay free of
-// those three and of the main barrel; @tastic/achievements may appear only as `import type`.
+// those three, of the main barrel, and of @tastic/achievements, `import type` included: an app type-checks
+// this source, so a type import alone makes it install that package, whose native iOS code Expo then links.
 // AchievementUnlockList is left out on purpose because it value-imports @tastic/profile's ProfileChip.
 // src/__tests__/chromeImports.test.ts walks the real import graph from here and enforces all of it.
 export { AchievementCatalogSection } from '../AchievementCatalogSection'

@@ -20,6 +20,8 @@ const viewBackgrounds = () => mockViewRender.mock.calls.flatMap(([props]) => [pr
 const checkColor = () => (Icon as jest.Mock).mock.calls.find((c) => c[0].source === 'check-circle')![0].color
 const progressColor = () => (ProgressBar as jest.Mock).mock.calls[0][0].color
 
+// Typed as @tastic/achievements' own rows on purpose: the component writes its row type out for itself, so
+// this is what checks that getAchievementCatalogRows' rows still fit it.
 const lockedRow: AchievementCatalogRow = { id: 'first-win', icon: 'trophy', title: 'First Win', description: 'Win a match', tierColor: '#FFD54F', progress: 0.4, deviceMarker: false }
 const unlockedRow: AchievementCatalogRow = { id: 'ten-wins', icon: 'trophy', title: 'Ten Wins', description: 'Win ten matches', tierColor: '#4FC3F7', unlockedAt: 1000, unlockedLabel: 'Unlocked today', deviceMarker: true }
 

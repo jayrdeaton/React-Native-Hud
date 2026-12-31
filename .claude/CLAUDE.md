@@ -64,9 +64,9 @@ Each component is one file in `src/`, named after it. Beyond those:
 | Entry | For | May import |
 | --- | --- | --- |
 | `.` | An app with every peer | Anything |
-| `./chrome` | Dialogs, Settings, stats and popovers, with no Skia, profile or split-screen | `react`, `react-native`, Paper, Reanimated, safe-area-context, auto-paper, `@rific/core`, feedback-press, toaster, updater, `@tastic/core`. Achievements as a type only. |
+| `./chrome` | Dialogs, Settings, stats and popovers, with no Skia, profile or split-screen | `react`, `react-native`, Paper, Reanimated, safe-area-context, auto-paper, `@rific/core`, feedback-press, scroll-view's `/fading`, toaster, updater, `@tastic/core`. Never achievements, not even as a type. |
 | `./guide` | How to Play alone | `react`, `react-native`, Paper, Reanimated, auto-paper, feedback-press |
-| `./lobby` | A loadout with no Skia | What `./chrome` may, less `@rific/core`, toaster, updater and achievements, plus profile and split-screen |
+| `./lobby` | A loadout with no Skia | What `./chrome` may, less `@rific/core`, scroll-view, toaster and updater, plus profile and split-screen |
 | `./skia` | An app's Skia host files | `react` only. Skia's `/src/web` only from the `.web` file. |
 
 - **The boundaries are tested.** `chromeImports`, `guideImports`, `lobbyImports` and `skiaImports` walk each entry's real imports. The unit tests mock every peer, so without these a slip would only show as an app that won't bundle. CardTastic and AlphaTastic have no Skia.
@@ -184,7 +184,7 @@ Notes: `notes/stats-and-achievements.md`.
 - **`BaseStatsScreen`:**
   - In a window wider than tall there's no header band: the arrow stands in the corner and the page runs the full height. `maxContentWidth` is side padding there, not a wrapper.
   - On Android it drops children scrolled off the page. So nothing may draw outside its own box, and an open popover holds the page still (`ScrollHold.tsx`). Never switch the dropping off on a mounted page: that takes half a second on a slow phone.
-- `@tastic/achievements` is only ever a type import, so tier colors come in as a prop.
+- `@tastic/achievements` is only ever a type import, so tier colors come in as a prop. Only `AchievementUnlockList` has one. **Nothing `./chrome` reaches may:** apps type-check its source, so a type import alone puts that package, and its Game Center code, in apps that aren't games. `AchievementCatalogSection` writes its row type out itself.
 - In light mode the check marks and progress bars are the tier color darkened by half, since gold and silver don't show on white. The badge keeps its color.
 - Section headings are in the theme's font, with a game's `LetteringProvider` label over it.
 - **`hitSlop` on the corner buttons and the stats arrow stays opt-in** (Jay). Whoever passes it checks what's next to the button.

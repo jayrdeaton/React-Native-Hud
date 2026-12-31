@@ -17,14 +17,14 @@ const ENTRY = join(SRC, 'chrome', 'index.ts')
 // Hangman has both. @rific/core is
 // the Settings sheet's Keep Awake setting; every app already has it (feedback-press peers on it).
 const ALLOWED = new Set(['react', 'react-native', 'react-native-paper', 'react-native-reanimated', 'react-native-safe-area-context', '@rific/auto-paper', '@rific/core', '@rific/feedback-press', '@rific/scroll-view/fading', '@rific/toaster', '@rific/updater', '@tastic/core'])
-// Erased at build time, so allowed only as `import type`.
-const TYPE_ONLY_ALLOWED = new Set(['@tastic/achievements'])
 
 type Edge = { specifier: string; typeOnly: boolean }
 
 // A static `import`/`export ... from` (type-only when it's `import type`, or when every name in its
 // braces is marked `type`), plus bare side-effect imports, dynamic import() and require(), which a
-// from-only pattern would miss.
+// from-only pattern would miss. typeOnly is only there to say so in a failure: a type import is held to
+// the same list. It's erased from the build, but an app's tsc reads this source and needs the package
+// installed. That's how @tastic/achievements, now with native iOS code, got into apps that aren't games.
 function edgesOf(file: string): Edge[] {
   const source = readFileSync(file, 'utf8')
   const edges: Edge[] = []
@@ -94,7 +94,7 @@ describe('@tastic/hud/chrome import boundary', () => {
   it.each(files.map((file) => [name(file), file]))('%s imports only chrome-safe packages', (_name, file) => {
     for (const { specifier, typeOnly } of edgesOf(file)) {
       if (specifier.startsWith('.')) continue
-      const ok = ALLOWED.has(specifier) || (typeOnly && TYPE_ONLY_ALLOWED.has(specifier))
+      const ok = ALLOWED.has(specifier)
       expect({ specifier, typeOnly, ok }).toEqual({ specifier, typeOnly, ok: true })
     }
   })

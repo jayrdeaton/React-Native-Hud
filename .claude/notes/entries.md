@@ -44,10 +44,21 @@ as `./skia` and the main barrel's `loadSkiaWeb` show, but chrome has none). Chec
 `StatRow.tsx`, a value import of `@tastic/achievements`, and a dynamic Skia import: each one failed it. So
 before adding an import to any shared file this entry reaches, check it against that list.
 
-**`@tastic/achievements` is type-only, but a consumer still needs it installed.** Nothing loads it at runtime.
+**`@tastic/achievements` is type-only, but a consumer still needs it installed** (until 2026-12-30, see the
+next paragraph). Nothing loads it at runtime.
 But `@infinitetoken/tsconfig`'s `/react-native` and `/expo` presets set `customConditions: ["react-native"]`,
 so a fleet app's tsc resolves `@tastic/hud/chrome` to this package's raw source and type-checks
 `AchievementCatalogSection`'s type import too.
+
+**Not even a type import of `@tastic/achievements` since 2026-12-30.** Jay noticed that HowBig, which isn't a
+game, had it in devDependencies. Taking it out of a copy gave exactly one type error, on that import, and
+ShiftingBorders, DistantCousins and ChatterBox (which gets here through `@tastic/profile`) had it for the same
+reason. It mattered then because the package was about to ship native iOS code (Game Center), and Expo links
+native code from devDependencies too, so those apps' next builds would have had GameKit. So
+`AchievementCatalogSection` writes its row type out for itself, as `ActivityStatSection` always did, and
+`chromeImports.test.ts` holds a type import to the same list as any other. `AchievementCatalogSection.test.tsx`
+types its rows as the package's own `AchievementCatalogRow`, so `npm run typecheck` fails if the two shapes
+stop fitting.
 
 ### The lobby subpath - `@tastic/hud/lobby` (2026-10-29)
 

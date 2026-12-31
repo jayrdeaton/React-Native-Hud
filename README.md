@@ -867,7 +867,17 @@ silver barely show on a white screen; the badge keeps the true tier color.
 
 ```ts
 interface AchievementCatalogSectionProps {
-  rows: AchievementCatalogRow[] // from @tastic/achievements' getAchievementCatalogRows
+  rows: {
+    id: string
+    icon: string
+    title: string
+    description: string
+    tierColor: string
+    unlockedAt?: number // undefined while locked, as is unlockedLabel
+    unlockedLabel?: string
+    progress?: number // 0..1, only while locked
+    deviceMarker: boolean // a device-wide achievement seen from one profile's tab
+  }[] // @tastic/achievements' getAchievementCatalogRows returns these
   label?: string // default 'ALL ACHIEVEMENTS'
   fg?: string
   fgMuted?: string
@@ -932,9 +942,9 @@ return (
 )
 ```
 
-`AchievementCatalogSection` and `AchievementUnlockList` (below) are the only places in this package
-with a `@tastic/achievements` dependency, and both are type-only (`AchievementCatalogRow`,
-`AchievementTier`) - never a value/runtime import. See Peer Dependencies below.
+Neither component imports `@tastic/achievements`, not even a type, so an app can use them (or anything
+else in `./chrome`) without installing it. `AchievementUnlockList` (below) is the only place in this
+package that does, for one type (`AchievementTier`). See Peer Dependencies below.
 
 ## Achievement unlocks on a result card (`AchievementUnlockList`)
 
@@ -1081,12 +1091,13 @@ import { BaseSettingsDialog, ConfirmDialog, CornerActionButtons } from '@tastic/
 
 It pulls in only `react`, `react-native`, `react-native-paper`, `react-native-reanimated`,
 `react-native-safe-area-context`, `@rific/auto-paper`, `@rific/core`, `@rific/feedback-press`,
-`@rific/updater` and `@tastic/core`. `AchievementCatalogSection` uses `@tastic/achievements` for types only, so nothing loads it at
-runtime, but an app whose TypeScript resolves the `react-native` export condition (the fleet's tsconfig does)
-type-checks hud's source and needs it installed. `AchievementUnlockList` isn't here because it renders
+`@rific/scroll-view/fading`, `@rific/toaster`, `@rific/updater` and `@tastic/core`, for types as well as at runtime: an app whose TypeScript resolves the
+`react-native` export condition (the fleet's tsconfig does) type-checks hud's source, so even a type-only
+import would have to be installed. An app without achievements doesn't need `@tastic/achievements`
+(0.55.0 and earlier did, to type-check). `AchievementUnlockList` isn't here because it renders
 `@tastic/profile`'s `ProfileChip`. A test (`src/__tests__/chromeImports.test.ts`) walks the import graph from
-`src/chrome/index.ts` and fails if anything it reaches imports another package, value-imports
-`@tastic/achievements`, reaches the main barrel, or has a `.web` twin.
+`src/chrome/index.ts` and fails if anything it reaches imports another package (`import type` included),
+reaches the main barrel, or has a `.web` twin.
 
 Metro resolves both entries to the same source files, so an app that imports some components from here and
 others from `@tastic/hud` still bundles each module once.
@@ -1206,8 +1217,7 @@ width. The clamp is `@tastic/core`'s `computeContentBounds`.
 
 None of these are bundled, so use whatever versions your app already has. Seven are marked `optional` in
 `peerDependenciesMeta` so a light app can install hud without the ones it doesn't use: `./guide` needs
-none of the seven, `./chrome` needs only `@tastic/core`, `@rific/toaster` and `@rific/updater` (plus
-`@tastic/achievements` to type-check, see above), and `./lobby` needs `@tastic/core`, `@tastic/profile` and
+none of the seven, `./chrome` needs only `@tastic/core`, `@rific/toaster` and `@rific/updater`, and `./lobby` needs `@tastic/core`, `@tastic/profile` and
 `@tastic/split-screen` but never Skia. **npm does not install optional peers for you**, so an app that imports the
 main `@tastic/hud` entry must list every peer that entry loads in its own `dependencies`, including
 the five optional ones marked "main entry" below. Without them, Metro fails to bundle with "Unable to
@@ -1229,7 +1239,7 @@ resolve module".
 | `@tastic/profile` | >=0.34.0, optional | main entry: `PlayerSetupPanel` (its seat button is `ProfilePicker` or `OptionPicker`; `takenColors` is its color page's `takenValues`, first shipped in 0.32.0; a seat menu narrowed to its room, `PICKER_MENU_MIN_WIDTH` and the sizes' `width`, and its Remove row, in 0.34.0), `AchievementUnlockList` (`ProfileChip`); `./lobby` (`PlayerSetupPanel`) |
 | `@tastic/split-screen` | >=0.7.2, optional | main entry and `./lobby`: `useZoneClampedAlign` (a zone's whole `rect`, first shipped in 0.7.0, and the band's middle, `sharedMidY`, with side by side halves' `rect`, in 0.7.2) |
 | `@shopify/react-native-skia` | >=2.6.0, optional | `TriggerGaugeHost`'s gauge (loaded when one mounts) and `./skia` |
-| `@tastic/achievements` | >=0.2.0, optional | `AchievementCatalogSection`, `AchievementUnlockList`, type-only (`AchievementCatalogRow`, first exported in 0.2.0; `AchievementTier`); `./chrome` needs it installed only to type-check |
+| `@tastic/achievements` | >=0.2.0, optional | main entry, only to type-check: `AchievementUnlockList` (`AchievementTier`). `./chrome`, `./guide` and `./lobby` don't need it |
 
 ---
 

@@ -88,7 +88,7 @@ Real `peerDependencies` from `package.json`, with their actual version floors:
   only - type-only, no value/runtime import; see "AchievementCatalogSection + ActivityStatSection"
   above). The newest peer here (added in the same 2026-09-18 pass as that component) and currently
   resolved via yalc (`file:.yalc/@tastic/achievements` in `devDependencies`) rather than a real
-  npm-published version.
+  npm-published version. (Since 2026-12-30 only `AchievementUnlockList.tsx` imports it, for `AchievementTier`.)
 - `@tastic/core` - `>=0.15.0`, where the OS turns the screen and core stops drawing a turn: this package follows no turn of its own, so on core 0.14 its dialogs and popovers would stay upright on a turned screen (raised from `>=0.12.0` on 2026-11-17, see the last two sections). Used: `clamp`, `computeContentBounds`, `useIsTouchPrimaryDevice`
 
 None of these are bundled - consumers use whatever versions their app already has. This repo also
