@@ -1,8 +1,7 @@
-// Only the Keep Awake hooks BaseSettingsDialog reads. No module injected by default, so the row stays
-// hidden unless a test hands one back from useExpoKeepAwake.
-export const useKeepAwakeSettings = jest.fn(() => ({
-  settings: { enabled: true },
-  set: jest.fn()
-}))
+// Only what's used here: the color picker's and the gauge's clamp, and ControlSchemePicker's touch check, which reads the real browser and
+// so is a plain jest.fn() a test can answer for.
+export function clamp(value: number, min: number, max: number): number {
+  return Math.min(Math.max(value, min), max)
+}
 
-export const useExpoKeepAwake = jest.fn((): { activateKeepAwakeAsync: () => Promise<void>; deactivateKeepAwake: () => Promise<void> } | undefined => undefined)
+export const useIsTouchPrimaryDevice = jest.fn(() => true)

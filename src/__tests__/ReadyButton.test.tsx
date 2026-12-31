@@ -1,9 +1,9 @@
+import { LetteringProvider } from '@rific/dialogs'
 import { TouchableRipple } from '@rific/feedback-press'
 import { render, screen } from '@testing-library/react'
 import { Text } from 'react-native-paper'
 
 import { MONO_FONT } from '../fonts'
-import { LetteringProvider } from '../Lettering'
 import { ReadyButton } from '../ReadyButton'
 
 const flatten = (style: unknown): Record<string, unknown>[] =>

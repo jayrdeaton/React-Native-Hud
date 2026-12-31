@@ -7,7 +7,7 @@ import { useAutoPaperTheme } from '@rific/auto-paper'
 // surface with the primary like the dialogs no longer are).
 //
 // The shadow is what makes a well show on a screen the color of the surface: MD3 (as react-native-paper implements it)
-// gives `background` and `surface` the same tone, and BaseStatsScreen's light-mode #FFFFFF is the same as the light
+// gives `background` and `surface` the same tone, and a stats page's light-mode #FFFFFF is the same as the light
 // surface to the eye. In dark mode the surface is already lighter than a black screen, and the shadow barely shows.
 
 // MD3's level-1 elevation shadow (its web spec's two layers: a tight key shadow and a soft ambient one). boxShadow is

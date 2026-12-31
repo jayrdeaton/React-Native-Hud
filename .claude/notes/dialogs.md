@@ -2,6 +2,8 @@
 
 Detail and history behind `.claude/CLAUDE.md`, moved here word for word on 2026-12-29. When two entries disagree, the later date wins.
 
+The dialogs moved to `@rific/dialogs` on 2026-12-30, and `UpdateToast` to `@rific/updater/toast`. This is their history up to then.
+
 ### `useQuitConfirmation` (2026-09-18)
 
 New hook, `src/useQuitConfirmation.ts`, capturing the `onBackPress` + `<ConfirmDialog>` "Quit

@@ -1,4 +1,7 @@
 import { BlurView } from '@rific/auto-paper'
+import { DialogHeader } from '@rific/dialogs'
+import { LetteringProvider } from '@rific/dialogs'
+import { overlayStyles } from '@rific/dialogs'
 import { Button } from '@rific/feedback-press'
 import { act, render } from '@testing-library/react'
 import { ScrollView, useWindowDimensions } from 'react-native'
@@ -6,15 +9,12 @@ import { Text } from 'react-native-paper'
 import { useReducedMotion } from 'react-native-reanimated'
 
 import { mockBackHandlerAdd, mockBackHandlerRemove, mockScrollTo, mockViewRender } from '../__mocks__/react-native'
-import { DialogHeader } from '../DialogHeader'
 import { getGuideCardSize, HowToPlayDialog } from '../guide/HowToPlayDialog'
 import type { GuideStep } from '../guide/types'
-import { LetteringProvider } from '../Lettering'
-import { overlayStyles } from '../overlayCard'
 
 // The real header, wrapped so a test can read the props it was rendered with.
-jest.mock('../DialogHeader', () => {
-  const actual = jest.requireActual('../DialogHeader')
+jest.mock('@rific/dialogs', () => {
+  const actual = jest.requireActual('@rific/dialogs')
   return { ...actual, DialogHeader: jest.fn(actual.DialogHeader) }
 })
 
@@ -311,7 +311,7 @@ describe('HowToPlayDialog', () => {
   })
 
   // Jay, 2026-10-15: it opens unprompted on a first launch, so it says what it is first.
-  it("says what it is with the fleet's dialog header (compact everywhere: DialogHeader.test.tsx)", () => {
+  it("says what it is with the fleet's dialog header (compact everywhere: @rific/dialogs' own tests)", () => {
     const { unmount } = render(<HowToPlayDialog {...baseProps} />)
     expect(lastHeaderProps()).toEqual({ icon: 'help-circle-outline', title: 'How to Play' })
     unmount()
@@ -352,9 +352,7 @@ describe('HowToPlayDialog', () => {
 
     ;(useWindowDimensions as jest.Mock).mockReturnValue({ width: 874, height: 402, scale: 3, fontScale: 1 })
     try {
-      const sideways = render(
-        <HowToPlayDialog {...baseProps} />
-      )
+      const sideways = render(<HowToPlayDialog {...baseProps} />)
       for (const step of steps) {
         expect(titleStyle(step.title)).toEqual({ fontWeight: 'bold', textAlign: 'center', fontSize: 20, lineHeight: 26, color: '#000002' })
       }

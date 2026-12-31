@@ -1,10 +1,10 @@
 import { getTintTextColor } from '@rific/auto-paper'
+import { useLettering } from '@rific/dialogs'
 import { TouchableRipple } from '@rific/feedback-press'
 import { StyleProp, StyleSheet, TextStyle, ViewStyle } from 'react-native'
 import { Text } from 'react-native-paper'
 
 import { MONO_FONT } from './fonts'
-import { useLettering } from './Lettering'
 
 interface Props {
   color: string

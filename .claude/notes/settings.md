@@ -2,6 +2,8 @@
 
 Detail and history behind `.claude/CLAUDE.md`, moved here word for word on 2026-12-29. When two entries disagree, the later date wins.
 
+The page and its shared rows moved to `@rific/dialogs` (`SettingsPage`) on 2026-12-30, and the card form went. This package keeps a game's rows.
+
 ### Keep Awake row in BaseSettingsDialog (2026-10-15)
 
 (Superseded on 2026-10-17: the row reads `@rific/core`'s setting and the prop pair is gone. See "Keep

@@ -3,8 +3,8 @@ import { act, render } from '@testing-library/react'
 
 import TriggerGaugeHost from '../TriggerGaugeHost'
 
-// TriggerGaugeHost is a thin React.lazy + Suspense wrapper around loadSkiaWeb() and the real
-// TriggerGauge (see that file's own comment for why the lazy() indirection exists at all). These
+// TriggerGaugeHost is @rific/skia's lazySkia over the real TriggerGauge (see that file's own
+// comment for why it's lazy at all). These
 // tests exercise the wrapper itself, not TriggerGauge's internal arc math (covered elsewhere) -
 // the point here is the two-phase mount: nothing real renders until the lazy import resolves.
 
@@ -26,7 +26,7 @@ describe('TriggerGaugeHost', () => {
     expect(Canvas).not.toHaveBeenCalled()
     expect(Path).not.toHaveBeenCalled()
 
-    // Drain the still-pending lazy import/loadSkiaWeb promise before the test ends, rather than
+    // Drain the still-pending lazy import before the test ends, rather than
     // leaving it to resolve later, unwrapped, during a subsequent test.
     await act(async () => {})
   })

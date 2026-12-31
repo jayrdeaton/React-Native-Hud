@@ -2,6 +2,8 @@
 
 Detail and history behind `.claude/CLAUDE.md`, moved here word for word on 2026-12-29. When two entries disagree, the later date wins.
 
+On 2026-12-30 `BaseStatsScreen` moved to `@rific/dialogs` as `Page`, and `AchievementUnlockList` to `@tastic/shell`.
+
 ### `AchievementCatalogSection` + `ActivityStatSection` (2026-09-18)
 
 Two new presentational components landing the achievements-scaffolding extraction, paired with

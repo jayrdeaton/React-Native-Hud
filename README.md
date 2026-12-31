@@ -1,16 +1,16 @@
 # @tastic/hud
 
-Visual component kit for local-multiplayer React Native games - inline (non-modal) popovers,
-dropdowns, color pickers, gauges, ready buttons, and dialogs. Every interactive piece stays scoped
-to one player's own zone on a shared screen, so it never blocks the rest of the screen the way a
-full-screen modal would.
+The on-screen kit for React Native games: popovers, dropdowns, option dials, seats and ready buttons, stats rows, a
+How to Play guide and the games' Settings. Each piece stays on one player's side of a shared screen, so nothing one
+player opens blocks the other.
 
-Works inside a [`@tastic/split-screen`](https://github.com/jayrdeaton/react-native-split-screen) zone:
-that package's two-player layout engine turns player 2's half 180° to face them on a face-to-face
-screen, and the popovers here draw in place, so they turn with it. Both sit on
-[`@tastic/core`](https://github.com/jayrdeaton/react-native-game-core); split-screen never imports this
-kit, and this kit imports split-screen only for `useZoneClampedAlign`, an optional peer. The OS turns
-the screen itself (see Rotation below).
+Works inside a [`@tastic/split-screen`](https://github.com/jayrdeaton/react-native-split-screen) zone: that package's
+layouts turn player 2's half 180° to face them, and the popovers here draw in place, so they turn with it. This kit
+imports split-screen only for `useZoneClampedAlign`, and it's an optional peer.
+
+The dialogs, the full page (`Page`) and the general Settings page are
+[`@rific/dialogs`](https://github.com/jayrdeaton/React-Native-Dialogs)', for any app. What's here is built on them. The
+player setup panel is in [`@tastic/shell`](https://github.com/jayrdeaton/react-native-game-shell).
 
 ## Why not a modal?
 
@@ -145,49 +145,17 @@ corner of the screen.
 - **`TriggerGaugeHost`**: decorative ring of tick marks around a trigger, showing which option(s) are
   active without opening the popover (`SectionedDropdown`'s trigger draws one). The gauge itself
   (`TriggerGauge`, a Skia component) isn't exported, only its `TriggerGaugeProps` type: the host
-  loads it when it mounts, so importing `@tastic/hud` never loads Skia (see Skia on web below).
+  loads it when it mounts, through [`@rific/skia`](https://github.com/jayrdeaton/React-Native-Skia), so importing
+  `@tastic/hud` never loads Skia.
 - **`ReadyButton`**: a per-player or standalone ready toggle: an outline and mono label in the seat's
   color until ready, then filled with it. Over a backdrop (a felt) pass `surfaceColor` (the theme's
   surface) and `dark`: it is then a pill the size of `@tastic/profile`'s chip pill, its label black or
   white in the theme's font, filled with the seat's color (its label in that color's own ink) once ready.
-  Under `LetteringProvider` either look's label takes the game's `label` lettering (its font, weight,
+  Under `@rific/dialogs`' `LetteringProvider` either look's label takes the game's `label` lettering (its font, weight,
   size, case and spacing), like the seat buttons beside it; an explicit `labelFontFamily` still wins
   over the lettering's font, and the label keeps its own color. `label` (0.47.0+) says something else in
   place of READY? and READY ✓ (a button that says what it starts: NEW PUZZLE, CONTINUE), and is what a
   screen reader hears; `accessibilityHint` says what the press does.
-- **`PlayerSetupPanel`**: one panel per player slot in a local-multiplayer loadout/lobby screen: one
-  seat button, an optional caller-rendered `secondPicker` slot under it, and a `ReadyButton` for human
-  seats. A human seat's button is `@tastic/profile`'s `ProfilePicker` and a non-human (CPU) seat's is
-  its `OptionPicker` (the difficulty levels), each with the seat's color behind a Color row at the top
-  of the same dropdown. A seat with neither picker wired shows a plain label and a separate
-  `InlineColorPicker` swatch instead. `colorCaption` adds a short line under the Color row while a
-  profile is selected (e.g. `'Snake only'`: the pick is kept in this game, not on the profile), and
-  `showColor={false}` leaves the Color row out (e.g. a CPU seat set to "None"). `caption` (0.40.0+,
-  with `@tastic/profile` 0.29.0+) is a small line over the seat button's label naming the seat
-  ("Player", "Player 2"), handed to whichever picker the seat draws. `takenProfileIds` and
-  `takenColors` (0.42.0+, with `@tastic/profile` 0.32.0+) mark several other seats' profiles and colors
-  taken, as `takenProfileId` and `takenColor` mark one's. `onRemove` and `removeLabel` (0.45.0+, with
-  `@tastic/profile` 0.34.0+) add a Remove row at the end of a human seat's menu, in the theme's danger
-  red (brighter on a dark menu, so it reads), named `removeLabel` for a screen reader ("Remove Player 2"): it closes the menu and calls
-  `onRemove`, which does the rest (a confirm included). Leave them off where the seat can't leave; a
-  CPU seat's menu has none.
-  Ported from five apps' own near-identical `PlayerSetupPanel.tsx`/`LobbyPlayerPanel.tsx`
-  (AirHockey, BoxHockey, Pong, LightCycles, Snake), which had all independently converged on this
-  exact skeleton. See "The secondPicker slot" below before wiring up that one prop.
-  Five optional props fit it to a host that draws on a backdrop (a felt) with muted profile colors,
-  each changing nothing when left unset: `nullLabel` (the no-profile row's label in the seat button's
-  dropdown, e.g. `'Guest'` beside a `'GUEST'` `guestLabel`), `previewValue` (how the seat's color is
-  drawn: the button's chip, its Color row and swatches, the fallback swatch, the plain label and the
-  Ready button, while `color` and what `onColorChange` receives stay the saved values), `triggerStyle`
-  (the seat button's trigger, e.g. a surface behind its pill), `readySurfaceColor` (the Ready button's
-  pill look, `ReadyButton`'s `surfaceColor`) and `useSeatPickerAlign` (a placement
-  hook of the host's own for the seat button's dropdown, in place of `useZoneClampedAlign`; it was
-  added for a screen turned by `@tastic/core`'s old drawn rotation, which nothing does since core 0.15,
-  so a host may no longer need one. Leave it unset inside a split-screen zone, and keep the same hook
-  for the panel's life. It's called with a fourth argument since 0.45.0, `PlacementOptions` with
-  `minWidth` and `heightAt`, which a host's hook passes on: the seat menu narrows to its room down to
-  `@tastic/profile`'s `PICKER_MENU_MIN_WIDTH`, 180, where a side by side half or a quarter is narrower
-  than its 220).
 - **`CornerActionButtons`**: Back (top-left) + Settings (top-right) icon buttons fixed at a
   screen's rotated corners. This isn't just a loadout/lobby-screen convention - it's the right
   default for *any* screen with top-corner icon buttons, home screens included: every app in the
@@ -202,20 +170,6 @@ corner of the screen.
   clipped box (older versions silently ignore it). Omit it to keep the 40pt target. Leave room for
   it: the slop reaches past each button's box, and where it overlaps another touch target,
   whichever is drawn on top gets the press.
-- **`CornerStatusBadges`** (main entry only): a quiet 30pt round badge per seat (a dark translucent
-  fill, a 16pt near-white icon), pinned 12pt in from a screen corner, holding one icon or nothing.
-  It has no opinion on what the icon means (a held power-up in LightCycles and Snake, where it came
-  from, or any other per-seat status that's one icon or none). Seat 1 always takes a bottom corner and seat 2 a top one: with `orientationMode='faceToFace'`
-  seat 1 is bottom-left and seat 2 top-right whatever `p1OnRight` says; with `'sideBySide'` both
-  badges take the right-hand corners when `p1OnRight` is true and the left-hand ones when it's false.
-  Omit `p1` or `p2` to draw no badge for that seat; pass `{}` (no `icon`) to draw it empty. It takes
-  no touches.
-
-  ```tsx
-  import { CornerStatusBadges } from '@tastic/hud'
-
-  <CornerStatusBadges orientationMode={orientationMode} p1OnRight={p1OnRight} p1={{ icon: p1Powerup?.icon }} p2={{ icon: p2Powerup?.icon }} />
-  ```
 - **`StaggeredWord`** / **`getStaggeredWordDuration`** - the letter-by-letter stagger-in animation
   every app's own hero-title screen had hand-rolled independently, identical down to the same 45ms
   stagger, 320ms per-letter duration, and back-ease overshoot. Renders one word/line at a time - a
@@ -228,104 +182,16 @@ corner of the screen.
   when the lettering has mostly landed.
 - **`PressAwayOverlay`**: an invisible full-bleed tap-catcher for press-away-to-close. This is the
   one piece that needs care in a split-screen layout - see below.
-- **`BaseSettingsDialog`** / **`BaseStatsScreen`** / **`ConfirmDialog`** - shared shells for the
-  settings sheet (or full page), an achievements/stats screen, and a plain confirm-or-cancel dialog, each factored
-  out after being independently copied into several games. `BaseStatsScreen`'s title takes a game's own lettering (`titleStyle`, over `titleVariant`). `BaseStatsScreen`'s header arrow is labeled 'Back' for screen readers (`backLabel` to change
-  it) and takes the same opt-in `hitSlop` as `CornerActionButtons`. In a window wider than tall it has no
-  header band: the arrow stands in the window's corner, beside a page that runs its whole height, with the
-  title as the page's first line, scrolling away with it. `tabs` is the page's own tabs (a Paper
-  `SegmentedButtons`), first on it; sideways they take the title's place, since the picked one says the same.
-  `maxContentWidth` caps the page's width there, centered; use it rather than a `ScreenFrame`'s, which would
-  bring the arrow in from the corner with the page. On Android its page drops the
-  children scrolled past its edges (`removeClippedSubviews`), so a long stats page scrolls smoothly on a
-  budget phone. They're dropped by their own bounds, so nothing on the page should hang outside its own
-  box but a menu (`PopoverBody`, which every picker here and in `@tastic/profile` opens): while one is
-  open the page holds still on Android, so its row can't scroll away and take it. On Android, back while a
-  `ConfirmDialog` is open calls its `onCancel` and goes no further (with no `onCancel`, it does
-  nothing), so it never reaches the screen underneath.
-- **`UpdateToast`** (0.55.0+): a drop-in background updater. Mount it once, inside `@rific/toaster`'s
-  `ToastProvider` (an app's root layout, beside its `Toaster`). It runs its own `@rific/updater`
-  `useUpdater()`: an update downloads quietly, on launch and on coming back to the app, then a toast says
-  "Update Ready" for 15 seconds and a tap on it restarts the app into the update. One that isn't tapped
-  loads on the next fresh launch by itself, and each update is said once. Its one prop is `hold`: true
-  while a match is on, it says nothing, takes down a toast that's already up, and says it once `hold` is
-  false again, so a stray tap can't restart the app in the middle of a game. A failed restart is said in
-  a toast too (the toaster's `useUpdateErrorToast`). It replaces `UpdateDialog`, a Restart/Later dialog
-  that opened over whatever was on the screen.
-
-  ```tsx
-  import { UpdateToast } from '@tastic/hud/chrome'
-
-  <ToastProvider paper={RNPaper}>
-    <App />
-    <Toaster position='top' />
-    <UpdateToast hold={inMatch} />
-  </ToastProvider>
-  ```
-- **`OverlayCard`** / **`OverlayBackdrop`** / **`useOverlayCardColors`** - the card and dim behind
-  `ConfirmDialog` and the how-to-play guide, in the app's own theme colors and blurred when the
-  player's Blur setting allows it. See Overlay cards below.
-- **`DialogHeader`** / **`useCompactDialog`** / **`DialogHeaderStyleProvider`** - the one header every
-  dialog opens with (an icon beside a bold title in the theme's primary), the rule for a short space,
-  and a quiet style a game can set for all of them at once. See Overlay cards below.
+- **`BaseSettingsDialog`**: every game's Settings, `@rific/dialogs`' `SettingsPage` with the rows only a game has. See
+  Settings below.
+- **`StatSection`**, **`StatRow`**, **`AchievementRow`**, **`AchievementCatalogSection`** and **`ActivityStatSection`**:
+  what a stats screen is made of. Put them in `@rific/dialogs`' `Page`. See Stats and achievements below.
 
 ## Rotation
 
-Nothing in this package turns. The OS turns the screen (since
-[`@tastic/core`](https://github.com/jayrdeaton/react-native-game-core) 0.15), so every component lays
-out against the window as it is, and `@tastic/split-screen`'s `DualZoneLayout` turns player 2's half
-180 for a face-to-face screen, which the popovers drawn inside it turn with. `ContentGutter` (below)
-caps against the window's own width.
-
-Up to 0.33 this package followed `@tastic/core`'s drawn rotation (a portrait-locked app drawing its
-landscape layout turned 90 or -90) and could turn its own pieces. 0.34 removes all of it:
-
-- The `rotation` prop is gone from `SectionedDropdown`, `InlineColorPicker`, `ControlSchemePicker`,
-  `BaseSettingsDialog`, `BaseStatsScreen`, `ConfirmDialog`, `UpdateDialog` (now `UpdateToast`), `GuideProvider` and
-  `HowToPlayDialog`, and `colorRotation` from `PlayerSetupPanel`. Up to 0.33, `SectionedDropdown`,
-  `InlineColorPicker`, `BaseSettingsDialog` and `BaseStatsScreen` defaulted to core's `useRotation()`,
-  which core 0.15 made always 0 and core 0.18 removes, so this package needs `@tastic/core` 0.15 or
-  later.
-- `useAutoAlign(open, contentWidth, contentHeight, bounds?)` and `useZoneClampedAlign(open,
-  contentWidth, contentHeight)` lost their `rotation` argument, so `useAutoAlign`'s `bounds` is now the
-  fourth. `useCompactDialog()` and `getGuideCardSize(windowWidth, windowHeight)` lost theirs too.
-- The `PopoverRotation` and `GuideRotation` types are gone.
-- `RotatedFrame` is now `ScreenFrame` (below), without `rotation` or `rotatedSafeArea`.
-- `BaseSettingsDialog`'s Lock Orientation row and its `lockOrientation`/`onLockOrientationChange`
-  props are gone: with the OS turning the screen there's nothing for the app to pin.
-- `ContentGutter` and `useCompactDialog` read the window (`useWindowDimensions()`), where they used to
-  read core's `useRotatedWindowDimensions()`.
-
-### `BaseSettingsDialog` lays out in its own frame
-
-The settings sheet renders through one Paper `Portal` into a pass-through `ScreenFrame` (below) with
-its own `Portal.Host`, and the Dialog and its update and info cards portal into that host, so the
-cards opened from the sheet share one host with it. The frame is mounted at the first open and kept,
-so the sheet's close fade plays out.
-
-This needs `@rific/auto-paper` 0.12.2 or later: the Dialog's own body now renders at the portal host,
-and only 0.12.2+ mounts that host inside auto-paper's own contexts (blur, Reanimated, defaults).
-
-### `ScreenFrame`
-
-A frame that fills its parent, for a screen or overlay that wants its own `Portal.Host`, pass-through
-touches or a capped column:
-
-```tsx
-import { ScreenFrame } from '@tastic/hud'
-
-<ScreenFrame portalHost maxContentWidth={640}>
-  <StatsList />
-</ScreenFrame>
-```
-
-- `portalHost`: mount a Paper `Portal.Host` inside the frame, so dialogs lay out in it. Must be static
-  per call site: flipping it remounts the contents.
-- `passThrough`: let touches fall through the frame's own boxes, for a frame laid over other content.
-- `maxContentWidth`: cap the centred content column, in a landscape window only.
-
-Up to 0.33 this was `RotatedFrame`, which also took `rotation` and `rotatedSafeArea` (insets remapped
-onto a turned frame's edges). Rename the import and drop both props.
+Nothing in this package turns. The OS turns the screen, so every component lays out against the window as it is, and
+`@tastic/split-screen`'s `DualZoneLayout` turns player 2's half 180 for a face-to-face screen, which the popovers drawn
+inside it turn with.
 
 ## The press-away pattern (read this before wiring it up)
 
@@ -376,244 +242,61 @@ your shared/global settings) gets the whole-screen overlay; every other player's
 must stay mounted (shielding, if not actually closing anything) whenever *any* host with broader
 reach is open - not just their own.
 
-## Integrating BaseSettingsDialog
+## Settings
 
-`BaseSettingsDialog` is a shared shell, not a drop-in screen - every one of the five consuming apps
-(AirHockey, BoxHockey, Pong, LightCycles, Snake) wraps it in its own local
-`src/components/SettingsDialog.tsx` adapter rather than rendering it directly from a route. The
-adapter's whole job is to bridge whatever local settings mechanism the app uses onto this package's
-fixed prop contract - it should carry no UI of its own beyond that plumbing.
-
-That local mechanism genuinely varies per app: one threads a `settings`/`setSettings` pair in as props
-from a caller-owned settings object, another reads the same shape off its own hook, another reads and
-writes Redux state directly inside the adapter. `BaseSettingsDialog` doesn't care which of these an app
-uses: sound, haptics, appearance, update-checking and Keep Awake are identical across every app and
-read their own shared settings, so `deferBottomEdgeGestures`/`onDeferBottomEdgeGestures` is the only
-setting an adapter actually needs to source itself, however it does that. The pair is optional: omit it
-and the Edge Guard row doesn't show.
-
-The Edge Guard row ("Require second swipe") shows on iOS and Android, never on the web. The setting does
-nothing on its own: on iOS the app passes it to `@tastic/edge-guard`'s `useEdgeGestureGuard`, and on
-Android it spreads `edgeGuardScreenOptions(setting)` over its play screen's options. An app that wires
-only the iOS half shows a row on Android that does nothing. `@tastic/shell` wires both for its packs.
-
-The Keep Awake row reads `@rific/core`'s Keep Awake setting (`useKeepAwakeSettings()`), the same way
-the Sound row reads `@rific/feedback-press`. It shows on touch-first devices (`@tastic/core`'s
-`useIsTouchPrimaryDevice()`) in any app whose `KeepAwakeProvider` was given `expo-keep-awake` (`useExpoKeepAwake()` returns
-it), and is hidden otherwise. The app opts in once at its root and calls `useKeepAwake('game')` on the
-screen that should stay awake; see `@rific/core`'s README for the bridge.
-
-Every adapter also passes `version={release.otaVersion}` (so the dialog's own update-check button
-knows what it's currently running) and `onUpdateError`, wired to a real `useToast()` call. Wire this
-one up - an adapter that leaves `onUpdateError` unset silently swallows a failed update check
-instead of surfacing it anywhere, which is a real bug this fleet actually shipped in one app before
-being caught and fixed. If your app has no toast system, route it to whatever your own
-error-surfacing convention is; just don't leave it as a no-op. When the check finds an update, the
-Restart/Later card it opens says when the update was released the way a person would, to the minute in
-the device's own locale: "Released today at 10:18 AM", "Released yesterday at 4:05 PM", "Released Nov 14
-at 9:30 AM", with the year only when it isn't this one. An update the app has already downloaded
-(`UpdateToast`) is found here too, so this is where to restart into one whose toast has gone.
-
-A minimal adapter, following the shape every current one uses:
+`BaseSettingsDialog` is `@rific/dialogs`' `SettingsPage` with a game's rows in it. It takes everything that page does
+(`visible`, `onDismiss`, `version`, `onUpdateError`, `showMusic`, `links`, `leading`, `children` and the rest: its README,
+"SettingsPage"), and fills in `keepAwakeCaption`, `rowsBefore` and `rowsAfter` itself.
 
 ```tsx
-export function SettingsDialog({ visible, onDismiss, settings, setSettings }: SettingsDialogProps) {
+import { BaseSettingsDialog } from '@tastic/hud/chrome'
+
+export function Settings({ visible, onDismiss, settings, setSettings }: SettingsProps) {
   const { error } = useToast()
+  const { open } = useGuide()
 
   return (
     <BaseSettingsDialog
       visible={visible}
       onDismiss={onDismiss}
       version={release.otaVersion}
-      deferBottomEdgeGestures={settings.deferBottomEdgeGestures}
-      onDeferBottomEdgeGestures={(value) => setSettings({ deferBottomEdgeGestures: value })}
       onUpdateError={(message) => error('Update check failed', message)}
+      links={{ moreGames: 'https://games.example.com', privacy: 'https://games.example.com/privacy' }}
+      deferBottomEdgeGestures={settings.deferBottomEdgeGestures}
+      onDeferBottomEdgeGestures={(deferBottomEdgeGestures) => setSettings({ deferBottomEdgeGestures })}
+      onShowHowToPlay={open}
+      onShowProfiles={() => router.push('/profiles')}
     />
   )
 }
 ```
 
-A game with music passes `showMusic`, which adds a Music toggle beside Sound and Haptics. It flips
-`@rific/feedback-press`'s Music setting (`useMusicSettings`, 0.14.0+), which its `useMusic` tracks
-follow; it's apart from Sound, so a player can keep the effects and turn the music off. Hidden unless
-asked for, since most games have no music.
+It fills the window over whatever screen opened it, so it needs no route and a game in play stays mounted under it.
 
-On iOS a line under the Sound, Music and Haptics row says that silent mode mutes Sound and Music
-("Silent mode mutes sound and music", or just the one that shows).
-`@rific/feedback-press` plays both in the ambient audio session, the convention for game sounds, so
-silent mode mutes them; a player who doesn't know that takes the sound for broken, and iOS gives apps
-no reliable way to read the switch, so the rows can't grey themselves out. Always shown on iOS while
-either row is, never on Android (its silent mode leaves media playing) or the web.
+| Prop | |
+| --- | --- |
+| `deferBottomEdgeGestures`, `onDeferBottomEdgeGestures` | The Edge Guard row ("Require second swipe"), over Keep Awake. Give both or neither. Never on the web, which has no system edge gestures. |
+| `onShowHowToPlay` | A How to Play row: `useGuide().open`. |
+| `onShowRules` | A Rules row, for a game whose full rules are a sheet of their own. |
+| `onShowProfiles` | A Profiles row, wired to the game's own navigation. |
+| `profilesRow` | What the Profiles row says (`ProfilesRowLook`: `label`, `caption`, `icon?`), for a game whose row opens one profile rather than the roster. |
 
-`presentation='page'` (0.54.0+) fills the window instead of opening a card over the screen, for an app with
-more settings than a card should scroll through:
+- **Edge Guard does nothing by itself.** On iOS the app passes the setting to `@tastic/edge-guard`'s
+  `useEdgeGestureGuard`, and on Android it spreads `edgeGuardScreenOptions(setting)` over its play screen's options. An
+  app that wires only the iOS half shows a row on Android that does nothing. `@tastic/shell` wires both.
+- **How to Play, Rules and Profiles open after Settings closes,** so two of them never stack. Leave them off over a match
+  in play.
+- **A game's own settings** go in `children`, or in `leading` for what someone opening Settings there most likely wants.
 
-```tsx
-<BaseSettingsDialog presentation='page' visible={open} onDismiss={close} version={release.otaVersion} />
-```
+## A game's own menus and dials
 
-It has the same rows in the same order, on `BaseStatsScreen`'s layout: a Back arrow beside the title in
-place of Done, and in a window wider than tall the arrow in the corner with the rows in a 640pt column.
-It still opens and closes with `visible` and `onDismiss`, over whatever screen it's opened from, so it
-needs no route and a game in play stays mounted under it. Android's back button closes it. The default is
-`'dialog'`. The page runs under the status bar on the theme's `surface`, so an app whose status bar is
-styled for something else (light text over a dark table, in light mode) has to restyle it while the page
-is up; `@tastic/shell` does that for its packs.
+The dialogs' look (their header, surface, accent and lettering) is set with `@rific/dialogs`' providers (its README, "An
+app's own look"). Its `LetteringProvider` letters the small headings here too: `label` is laid over `StatSection`'s label
+and caption, `AchievementCatalogSection`'s heading, the dial menus' titles and `ReadyButton`'s label. Two more are for what
+only this kit draws:
 
-`links` (0.54.0+) adds an ABOUT section under the app's own sections, over the version, with a row for
-each page given: More Games, Support and Privacy Policy. A row opens its page in the browser (a new tab
-on the web, so a game in play stays where it is) and Settings stays open behind it. If nothing on the
-device can open a web page, a card gives the address instead. Leave a page out to hide its row, or
-`links` to hide the section. Pass at least `privacy`: the App Store requires a link to the privacy policy
-inside the app as well as in its listing (guideline 5.1.1(i)).
-
-```tsx
-<BaseSettingsDialog
-  // ...
-  links={{
-    moreGames: 'https://games.example.com',
-    support: 'https://games.example.com/support',
-    privacy: 'https://games.example.com/privacy'
-  }}
-/>
-```
-
-The type is exported as `SettingsLinks`, from the main entry and `./chrome`.
-
-A game's own settings go in two slots. `children` renders between Appearance and Check for Updates
-(board options, CPU difficulty, a stats backup). `leading` (0.29.0+) renders first, above every shared
-row, for what someone opening Settings from that game is most likely there for (its rules); when it's
-given, the shared rows get a GENERAL label under it (from 0.43.1, only when there's a shared toggle row to head: an app with none, How Big? on the web, gets neither the label nor an empty group's gap). Omit `leading` (or pass `null`) and the sheet is
-exactly as before. The shared rows that read their own state take explicit opt-outs instead:
-`hideSound`, `hideHaptics`, `hideAppearance` and `hideUpdateCheck` (all default `false`).
-
-Every press in the sheet goes through `@rific/feedback-press`, so it plays the press sound and haptic and
-follows the Sound and Vibrate settings: the rows, Done, and (0.46.0+) the Appearance picker's segments,
-feedback-press's `SegmentedButtons` handed to `@rific/auto-paper`'s picker (its `segmentedButtons`, which
-needs auto-paper 0.16.0 or later).
-
-The header is `DialogHeader`'s, the cog beside the title, on every screen (0.44.0+; it was the cog over a
-large title wherever there was room). The `compactHeader` prop (0.43.0) is gone: drop it.
-
-A game whose full rules are a sheet of their own passes `onShowRules` (0.48.0+), which adds a Rules row
-("Every rule of the game") under How to Play. Like `onShowHowToPlay`, it's called after Settings closes;
-wire it to open the sheet. `@tastic/shell` passes it in a loadout and over a match for a game with a
-`Rules` sheet.
-
-A game with player profiles passes `onShowProfiles` (0.36.0+), which adds a Profiles row ("Add or edit
-players") under How to Play, so the roster is one tap from every cog instead of only behind a seat
-picker's Manage row. Like `onShowHowToPlay`, it's called after Settings closes, and it's wired to the
-game's own navigation (`router.push('/profiles')` in the fleet). Leave it off over a match in play, as
-with How to Play. `profilesRow` (`ProfilesRowLook`: `label`, `caption`, `icon`, 0.37.0+) changes what
-the row says, for a game whose row opens one profile rather than the roster: `@tastic/shell` passes
-"Profile" over seat 1's name, opening its Edit Profile screen.
-
-## Overlay cards (`OverlayCard`, `OverlayBackdrop`, `useOverlayCardColors`)
-
-`ConfirmDialog` and `HowToPlayDialog` draw their card and the dim behind it with these, and a game's
-own overlay (a result banner, a game-over card) should too, so every card in the fleet looks the same:
-
-```tsx
-import { DialogHeader, OverlayBackdrop, OverlayCard, overlayActionStyles, SecondaryButton, useOverlayCardColors } from '@tastic/hud'
-
-function GameOverCard({ onRestart, onQuit }: { onRestart: () => void; onQuit: () => void }) {
-  const { fgMuted } = useOverlayCardColors()
-  return (
-    <OverlayBackdrop>
-      <OverlayCard accessibilityViewIsModal>
-        <DialogHeader icon='flag-checkered' title='Game Over' />
-        <Text style={{ color: fgMuted }}>Score 42</Text>
-        <View style={overlayActionStyles.actions}>
-          <SecondaryButton onPress={onQuit}>Quit</SecondaryButton>
-          <Button mode='contained' onPress={onRestart} style={overlayActionStyles.actionButton}>Play Again</Button>
-        </View>
-      </OverlayCard>
-    </OverlayBackdrop>
-  )
-}
-```
-
-- **Colors come from the app's theme.** Text is `onSurface` (`fg`) and `onSurfaceVariant` (`fgMuted`),
-  and the dim is the theme's `backdrop`, the same scrim auto-paper's own `Dialog` uses. The card is the
-  Settings sheet's surface: auto-paper's `BlurView` with no elevation (the theme's plain surface, no
-  wash of the primary), no border, and the `Dialog`'s corner radius. So every card and the Settings
-  sheet look like one family, in each game's palette and light/dark mode.
-- **Every dialog opens with `DialogHeader`.** A 32pt icon beside a bold `headlineSmall` title, both in the theme's
-  primary (pass `color` for another role, as `ConfirmDialog` does with danger when `destructive`).
-  `iconColor` (0.32.0+, on `DialogHeader` and `ConfirmDialog`) colors the icon alone, when it
-  shouldn't match the title (a white surrender flag under a red Forfeit title); it defaults to `color`.
-  `ConfirmDialog`, the how-to-play guide (titled "How to Play") and `BaseSettingsDialog` all use it;
-  an app's own cards should too. It's the same on every screen (0.44.0+; until then a 64pt icon over a
-  large title wherever there was room, and the `compact` prop that asked for this form is gone: drop it).
-  `useCompactDialog()` still says whether a dialog is in a short space, for a body that tightens there:
-  put its `onLayout` on the `OverlayBackdrop`, and it is compact when the space the dialog lays out in is
-  under `COMPACT_DIALOG_HEIGHT` (528pt) tall, so a phone held sideways (the guide's smaller art). One-button dialogs end in a single contained
-  primary button (`overlayActionStyles.actionButtonSingle`), the Settings sheet's Done included.
-- **A game can make every header quiet** with `DialogHeaderStyleProvider`, set once at the app's root
-  (above auto-paper's `Provider`, so it reaches the dialogs in its portal host). `tone='quiet'` draws a
-  22pt icon beside the title, still in the accent (a destructive dialog's danger, a `ConfirmDialog`'s
-  `iconColor`), and the title in the theme's plain text color, in the game's own lettering
-  (`titleStyle`, laid over `titleLarge` bold). Color is left only in the small icon and the confirm
-  button: for a game where the big colored icon reads as too playful. Settings, every `ConfirmDialog`
-  and the how-to-play guide follow it. With `tone='standard'` the header keeps
-  its big icon and accent-colored headline, and `titleStyle` only letters the title (a pack's title
-  font, AlphaTastic's); the accent always wins over a color in it. Without the provider nothing changes. `useDialogHeaderStyle()` reads it. The provider is exported from
-  the main entry, `./chrome` and `./guide` (so an app using only the guide can make its header quiet too);
-  `useDialogHeaderStyle` from the main entry and `./chrome`.
-
-  ```tsx
-  import { DialogHeaderStyleProvider } from '@tastic/hud'
-
-  const DIALOG_TITLE = { fontSize: 18, fontWeight: '900', letterSpacing: 3, textTransform: 'uppercase' } as const
-
-  <DialogHeaderStyleProvider tone='quiet' titleStyle={DIALOG_TITLE}>
-    <ThemeProvider>{/* auto-paper's Provider and the rest of the app */}</ThemeProvider>
-  </DialogHeaderStyleProvider>
-  ```
-- **An app can give the dialogs the player's color as picked** (0.53.0+) with `DialogAccentProvider` (`color`), for a
-  theme that darkens it in light mode so it reads as text (auto-paper's `paletteTone`): a yellow player's Restart was
-  brown. The main button is filled with it, its label light or dark by auto-paper's `getColorRoles`; the header's icon is
-  drawn in it with a thin line of the theme's own shade round it (`iconLine` on `DialogHeader`, which any header can
-  take); a how-to-play card's current dot the same; and the title is written in the card's text color. `ConfirmDialog`,
-  the how-to-play guide and the Settings sheet follow it; a destructive dialog keeps its danger red. Where the color is the theme's primary already (dark mode, or a color that reads as it is), or without the
-  provider, nothing changes. Put it under auto-paper's `Provider`, where the picked color is known: the dialogs read it
-  where they're written, not in the portal they're drawn in. A `DialogHeader` on a card of your own is drawn in that
-  portal, so hand it colors yourself, from `useDialogAccent()` (`fill`, `onFill`, `text`, `line`). The provider is
-  exported from the main entry, `./chrome` and `./guide`; `useDialogAccent` from the first two.
-
-  ```tsx
-  import { DialogAccentProvider } from '@tastic/hud'
-
-  <AutoPaperProvider paletteTone={paletteTone}>
-    <DialogAccentProvider color={pickedColor}>{/* the rest of the app */}</DialogAccentProvider>
-  </AutoPaperProvider>
-  ```
-- **A game can letter the fleet's titles and labels** with `LetteringProvider` (`title`, `label`), set
-  once at the app's root (`@tastic/shell` mounts it from a pack's `titleStyle` and `labelStyle`).
-  `title` is laid over `BaseStatsScreen`'s title (a how-to-play card's title keeps Paper's font, to be read
-  easily); `label` over the small capital headings
-  (`StatSection`'s label and caption, `AchievementCatalogSection`'s, the Settings sheet's sections),
-  `ReadyButton`'s READY? and `@tastic/profile`'s picker pills. Without it nothing changes; `useLettering()` reads it. Exported from
-  the main entry, `./chrome` and `./guide`. Dialog titles take `DialogHeaderStyleProvider`'s `titleStyle`.
-- **A game can make its dialogs of something of its own** (0.51.0+) with `DialogSurfaceProvider` (`surface`, a
-  component taking `radius`), set once at the app's root, above its Paper provider (`@tastic/shell` mounts
-  it from a pack's `DialogSurface`): a wooden frame round plain paper, say. It's drawn in place of the
-  theme's surface on every `OverlayCard` (so `ConfirmDialog`, the how-to-play cards and an app's own cards)
-  and the Settings sheet, filling the card behind everything on it and clipped to its corners (`radius`).
-  It takes no touches and changes no layout: a frame goes in the 24pt a card keeps clear round its edge. A
-  card with one never blurs what's behind it, so paint all of it. Without it nothing changes.
-  The provider is exported from the main entry, `./chrome` and `./guide`;
-  `useDialogSurface()`, which reads it, from the first two.
-
-  ```tsx
-  import { DialogSurfaceProvider, type DialogSurfaceProps } from '@tastic/hud'
-
-  const Framed = ({ radius }: DialogSurfaceProps) => <View style={{ flex: 1, borderWidth: 10, borderColor: '#5B3B22', borderRadius: radius, backgroundColor: '#F4E8D3' }} />
-
-  <DialogSurfaceProvider surface={Framed}>{/* the rest of the app */}</DialogSurfaceProvider>
-  ```
-- **Its popover menus too** (0.52.0+) with `MenuSurfaceProvider` (`surface`, a `MenuSurface`: a module-level constant), set
-  in the same place (`@tastic/shell` mounts it from a pack's `menuSurface`): `SectionedDropdown`'s, `LabeledDropdown`'s,
+- **Its popover menus,** with `MenuSurfaceProvider` (`surface`, a `MenuSurface`: a module-level constant), set once at
+  the app's root, above its Paper provider (`@tastic/shell` mounts it from a pack's `menuSurface`): `SectionedDropdown`'s, `LabeledDropdown`'s,
   `InlineColorPicker`'s and `@tastic/profile` 0.36.0's pickers'. `Surface` (`MenuSurfaceProps`: `radius`, `color`, the
   seat's or the dial's accent, and `dark`) draws the whole box behind the rows, its shadow too, and isn't clipped;
   `edgeWidth` keeps the rows clear of its edge in place of the border (5 at most, or a seat's color page loses a
@@ -621,7 +304,7 @@ function GameOverCard({ onRestart, onQuit }: { onRestart: () => void; onQuit: ()
   `{ background, text, muted, edge }`, what's behind the words, the words, the fainter ones, and the caret's color. A
   menu keeps its size, rows and place. Without it nothing changes: black or white with a border. A menu of your
   own reads `useMenuLook({ color, dark, borderWidth })` for its box, words and caret, and goes in a `MenuSurfaceFrame`.
-- **And its settings dials** (0.52.0+) with `DialFaceProvider` (`face`, a `DialFace`, a module-level constant; a pack's
+- **Its settings dials,** with `DialFaceProvider` (`face`, a `DialFace`, a module-level constant; a pack's
   `dialFace` in `@tastic/shell`): `Face` (`DialFaceProps`: `segments`, `litIndices`, `size`, `accentColor`, `mutedColor`) is
   drawn under a dial's icon in place of the gauge ring, on a dial and at the front of a list row, and `iconColor?` is the icon's
   color on it. It may reach `DIAL_ARC_GAP + DIAL_LIT_WIDTH / 2` past the `size` box, as the ring does. With one, a dial
@@ -643,23 +326,6 @@ function GameOverCard({ onRestart, onQuit }: { onRestart: () => void; onQuit: ()
     <DialFaceProvider face={KNOB}>{/* the rest of the app */}</DialFaceProvider>
   </MenuSurfaceProvider>
   ```
-- **The secondary action is `SecondaryButton`.** Cancel, Skip, Back, a result card's Quit: outlined,
-  labeled in the card's text color (`fg`) instead of Paper's default (the theme's primary), and sized
-  as one of the action row's buttons. It takes no theme or seat color, so the contained primary beside
-  it is the card's only colored button and a seat's card never shows another seat's color. Every prop
-  overrides those defaults; a `style` is laid over the row's button style. `ConfirmDialog` and the
-  how-to-play card use it.
-- **Blur is automatic.** The card blurs what's behind it when the player's Blur setting is on and the
-  app hands `expo-blur` to auto-paper's `Provider` (`expoBlur={ExpoBlur}`). Otherwise it paints that
-  raised surface color instead: on Android (`BlurView` needs a blur target there, which a card has
-  none of), in an app without `expo-blur`, or with Blur off. Beyond passing `expoBlur`, a game wires
-  nothing for this.
-- **The Blur setting lives in `BaseSettingsDialog`.** Its APPEARANCE section shows a Blur row under the
-  appearance picker that flips auto-paper's own `blur` theme setting, which the settings sheet, Paper
-  menus and these cards all follow. The row only shows where blur can actually happen: not on
-  Android, not in an app that never passed `expoBlur`, and not with `hideAppearance`.
-- **`getOverlayCardColors` is gone.** It returned the old fixed black/white card (`#F2F2F2`/`#111111`),
-  which ignored the theme and never blurred. Use `useOverlayCardColors` for a card's text and edges.
 
 ## Zone-aware popovers (`useZoneClampedAlign`)
 
@@ -667,15 +333,12 @@ function GameOverCard({ onRestart, onQuit }: { onRestart: () => void; onQuit: ()
 only knows about the screen's edges (its safe area). It has no concept of a
 `@tastic/split-screen` zone boundary: the shared neutral band between two players' halves, or the
 line where one player's zone stops and the other's begins. A popover host that lives entirely
-inside one player's zone (rather than centered app-wide, the way `BaseSettingsDialog` is) can end up
+inside one player's zone can end up
 choosing an alignment that opens toward the shared band, or overflows past the zone boundary into
 the other player's half - not because `useAutoAlign` measured wrong, but because the window edge it
 correctly measured against isn't the boundary that actually matters there.
 
-LightCycles hit this for real - its `PlayerSetupPanel`-hosted color/CPU-difficulty pickers live
-inside a rotated split-screen zone - and originally built its own local fix for it rather than
-waiting for this package to grow zone-awareness. That fix is now `useZoneClampedAlign`, a
-first-class export of this package: the same placement as `useAutoAlign`, with the zone's edges
+`useZoneClampedAlign` is the same placement as `useAutoAlign`, with the zone's edges
 (via `@tastic/split-screen`'s `useZoneBounds()`) standing in for the screen's wherever they're
 closer. In a `DualZoneLayout` that's the shared row's edge on the side the zone sits; in a zone with a
 whole rectangle of its own (`@tastic/split-screen` 0.7.0's `FourZoneLayout`, a player's quarter) it's
@@ -714,73 +377,15 @@ some other way):
 <SectionedDropdown id='p1-arena' host={host} sections={sections} accentColor={color} mutedColor={muted} dark={dark} alignOverride={useZoneClampedAlign(open, MENU_WIDTH, contentHeight)} />
 ```
 
-`ControlSchemePicker` forwards `alignOverride` straight through to the
-`SectionedDropdown` it renders internally, so the same call works there too. `PlayerSetupPanel`
-places its seat button's dropdown (the profile or CPU-difficulty picker) itself, with
-`useZoneClampedAlign` (or the host's own `useSeatPickerAlign`, see above), narrowed to its zone where
-the zone is narrower than the menu (see `useAutoAlign`'s `minWidth`), so there is nothing to
-wire for it. Its fallback color swatch, drawn only on a seat with neither picker, isn't a `ReactNode`
-slot your own code renders (see "The secondPicker slot" below), so the panel takes
-`colorAlignOverride` for it, forwarded straight to that `InlineColorPicker`'s `alignOverride`.
-Computing `open` for it needs the swatch's popover id, which
-`PlayerSetupPanel` derives from `idPrefix`: call `getColorPopoverId(idPrefix)` (exported, beside
-`getProfilePopoverId` and `getCpuDifficultyPopoverId` for the seat button's dropdown) rather than
-guessing or hardcoding the naming convention yourself:
-
-```tsx
-const { width: windowWidth } = useWindowDimensions()
-const colorOpen = host.openId === getColorPopoverId('p2')
-const colorSize = getInlineColorPickerContentSize(swatches.length, windowWidth)
-const colorAlign = useZoneClampedAlign(colorOpen, colorSize.width, colorSize.height)
-
-<PlayerSetupPanel idPrefix='p2' host={host} color={color} onColorChange={setColor} swatches={swatches} colorAlignOverride={colorAlign} /* ...the rest of your usual props */ />
-```
-
-(`cpuDifficultyAlignOverride` was removed in 0.21.0, when the seat button started placing its own
-dropdown.)
+`ControlSchemePicker` forwards `alignOverride` straight through to the `SectionedDropdown` it renders, so the same call
+works there too.
 
 For any other popover-hosting component that might sit inside a split-screen zone, call
 `useZoneClampedAlign` directly in place of `useAutoAlign`.
 
-## The secondPicker slot (read this before wiring one up)
-
-`PlayerSetupPanel`'s `secondPicker` is a caller-rendered `ReactNode` slot next to the built-in color
-picker, not a fixed prop shape - the five apps this component was extracted from each wanted a
-genuinely different second control there (a `ControlSchemePicker`, a raw `SectionedDropdown`, or
-nothing at all), so rather than this package baking in one shape most consumers don't need, the
-panel just renders whatever `secondPicker` is given, wherever it's given.
-
-If whatever you slot in opens its own popover, pass its popover id as `secondPickerId` too:
-
-```tsx
-<PlayerSetupPanel
-  idPrefix='p1'
-  host={sharedHost}
-  color={color}
-  onColorChange={setColor}
-  swatches={swatches}
-  isHuman
-  secondPicker={<ControlSchemePicker id='p1-scheme' host={sharedHost} value={scheme} onChange={setScheme} />}
-  secondPickerId='p1-scheme'
-  dark={dark}
-/>
-```
-
-Skipping `secondPickerId` when your slotted picker does open a popover is easy to get wrong, and it
-fails silently rather than throwing: `PlayerSetupPanel` uses it to decide whether its own
-`pickerRow` needs the elevated z-index that lets a popover escape the row's bounds and paint above a
-later sibling (the `ReadyButton` beneath it, or another panel next to it - see `pickerRowOpen` in
-the component's own source). Without `secondPickerId`, the panel has no way to know your picker's
-popover is open, so that elevation never kicks in, and your popover can silently render underneath
-sibling content instead of on top of it. If your `secondPicker` never opens a popover of its own (a
-plain toggle, static content, or nothing at all), omit `secondPickerId` - there's nothing for it to
-track. And if that slotted picker's own popover lives inside a split-screen zone, see "Zone-aware
-popovers" above for how to wire `alignOverride` into whatever you construct there.
-
 ## Quit confirmation (`useQuitConfirmation`)
 
-Captures the `onBackPress` + `<ConfirmDialog>` "Quit Match?" pattern every fleet `game.tsx` used to
-hand-wire on its own (Snake, AirHockey, BoxHockey, Pong, LightCycles): interrupt backing out of a
+Captures the "Quit Match?" pattern, a back press and `@rific/dialogs`' `ConfirmDialog`: interrupt backing out of a
 match with a confirmation only when there's progress worth losing, otherwise back out immediately.
 
 ```ts
@@ -845,7 +450,7 @@ it's just a plain wrapper around an expression that could have been a bare boole
 signature stays uniform across every call site rather than special-casing the apps that don't
 currently need the deferred read.
 
-## Achievements catalog (`AchievementCatalogSection`, `ActivityStatSection`)
+## Stats and achievements (`AchievementCatalogSection`, `ActivityStatSection`)
 
 Two presentational components for an achievements/stats screen, designed to pair with
 [`@tastic/achievements`](https://github.com/jayrdeaton/react-native-game-achievements)'s own
@@ -858,7 +463,7 @@ existing `AchievementRow` (hud, presentational, fully-precomputed props) / achie
 **`AchievementCatalogSection`** - an "ALL ACHIEVEMENTS" heading plus one `<AchievementRow>` per
 row. The heading is in the theme's font, then the game's label lettering, like `StatSection`'s (0.37.0
 and earlier drew it in monospace). Returns a `Fragment`, not a `View`: every call site renders the heading and rows as flat
-siblings inside `BaseStatsScreen`'s own gap-spaced `ScrollView` content, and a wrapping container
+siblings inside a `Page`'s own gap-spaced content, and a wrapping container
 here would double up that spacing. Resolves each row's locked-vs-unlocked `badgeColor` itself
 (`row.tierColor` once `row.unlockedAt` is set, else the locked color) rather than upstream, since
 `getAchievementCatalogRows` deliberately leaves that choice to whatever renders the rows. In light
@@ -908,7 +513,7 @@ props still override them.
 **Frosted wells (0.32.0+).** While the player's Blur setting is on, `StatSection` and `AchievementRow` are frosted glass
 over whatever is behind the screen, so a stats screen over a game's backdrop follows Blur the way the dialogs do. The rule
 is `useFrostedWells()`: true while Blur is on, in an app that handed `expo-blur` to auto-paper's `Provider`, and not on
-Android (the same rule as `BaseSettingsDialog`'s Blur row). Otherwise a well is the theme's surface, as before. A
+Android (the same rule as the Blur row in Settings). Otherwise a well is the theme's surface, as before. A
 `sectionBg` is always solid. `WellBackground` is that layer, for an app's own wells (a game's battle cards): render it
 first inside a well that has no `backgroundColor` of its own, and the well keeps its own padding, shadow and layout. It
 fills the well, takes no touches, and is clipped to `radius` (default 12, the radius `StatSection` and `AchievementRow`
@@ -930,54 +535,29 @@ Composing both with `@tastic/achievements`' own row computation:
 
 ```tsx
 import { getAchievementCatalogRows } from '@tastic/achievements'
-import { AchievementCatalogSection, ActivityStatSection, BaseStatsScreen } from '@tastic/hud'
+import { Page } from '@rific/dialogs'
+import { AchievementCatalogSection, ActivityStatSection } from '@tastic/hud'
 
 const rows = getAchievementCatalogRows(ACHIEVEMENT_CATALOG, deviceStats, statsView, unlockedAchievements, profileId)
 
 return (
-  <BaseStatsScreen /* ...your usual props */>
+  <Page title='Stats' onBack={router.back} insets={useSafeAreaInsets()}>
     <ActivityStatSection stats={statsView} />
     <AchievementCatalogSection rows={rows} />
-  </BaseStatsScreen>
+  </Page>
 )
 ```
 
-Neither component imports `@tastic/achievements`, not even a type, so an app can use them (or anything
-else in `./chrome`) without installing it. `AchievementUnlockList` (below) is the only place in this
-package that does, for one type (`AchievementTier`). See Peer Dependencies below.
-
-## Achievement unlocks on a result card (`AchievementUnlockList`)
-
-The achievements a match just unlocked, for a game-over or round-over card: one row per
-achievement, each with its owner's avatar (the seat's `ProfileChip`, or a plain avatar in the seat's
-color for a guest), a tier-colored icon badge, and the title. Rows are listed seat by seat. Renders
-nothing when no seat unlocked anything, so it can sit in the card unconditionally.
-
-```tsx
-import { ACHIEVEMENT_TIER_COLORS } from '@tastic/achievements'
-import { AchievementUnlockList } from '@tastic/hud'
-
-<AchievementUnlockList
-  unlocks={seatUnlocks} // Partial<Record<Seat, { id, icon, title, tier }[]>>
-  seats={[1, 2]}
-  owners={{ 1: { profile: p1Profile, color: p1Color }, 2: { profile: null, color: p2Color } }}
-  tierColors={ACHIEVEMENT_TIER_COLORS} // a prop, so @tastic/achievements stays type-only here
-/>
-```
-
-Optional `fg` (title color, defaults from the theme) and `style` (the list container).
-
-For muted profile colors, mount `@tastic/profile`'s `ProfileColorProvider`: the `ProfileChip`s here
-pick it up. A guest seat's avatar draws the `color` you pass as-is, so pass it already muted.
+Neither component imports `@tastic/achievements`, not even a type, so an app can use them without installing it.
 
 ## How-to-play guide (`@tastic/hud/guide`)
 
 A short, skippable, paged "how to play" card that shows once on a fresh install and can be replayed on
 demand from Settings. Import it from the **`@tastic/hud/guide` subpath**, not the main barrel: it's a
 standalone build that pulls in only `react`, `react-native`, `react-native-paper`,
-`react-native-reanimated`, `@rific/auto-paper` and `@rific/feedback-press` - none of Skia,
-`@tastic/core`, `@tastic/profile`, `@tastic/split-screen`, `@tastic/achievements` or `@rific/updater`
-(all marked optional in `peerDependenciesMeta`), so an app that has none of them can use it. A test
+`react-native-reanimated`, `@rific/auto-paper`, `@rific/dialogs` and `@rific/feedback-press` - none of Skia,
+`@tastic/split-screen` or `@rific/updater` (all marked optional in `peerDependenciesMeta`), so an app that has
+none of them can use it. A test
 (`src/__tests__/guideImports.test.ts`) fails if any file under `src/guide/` ever imports one.
 
 ```tsx
@@ -1039,13 +619,13 @@ const { open } = useGuide()
   using it). All take their colors from the theme by default. Give every
   card an illustration: the pager sizes all pages to the tallest, so a card without one leaves a gap.
 - **The cards are in Paper's font.** The dialog's own title takes the game's title font
-  (`DialogHeaderStyleProvider`'s `titleStyle`); each card's title and body don't, whatever a
+  (`@rific/dialogs`' `DialogHeaderStyleProvider`, its `titleStyle`); each card's title and body don't, whatever a
   `LetteringProvider` sets, since they're there to be read.
 - **Card titles are smaller on a short screen.** When `compact`, each card's title is 20pt on a 26pt line
   (24 on 32 otherwise, the compact header's own size), lettered or not, so a long one stays on one line
   where a second line would scroll the body out of view.
 - **Fleet copy conventions.** Title Case titles ("Last One Riding Wins"), one-word buttons. The action
-  row is ConfirmDialog's (`overlayActionStyles`): outlined Skip (first card only) or Back on the left,
+  row is `ConfirmDialog`'s (`overlayActionStyles`): outlined Skip (first card only) or Back on the left,
   contained Next on the right, `Ready` on the last card. None of that is configurable: every game gets the identical
   dialog and supplies only its cards (Jay, 2026-09-24: "only their content should be different"). Short bodies,
   and only say what's true in every mode ("your half" is only true in two-player).
@@ -1058,145 +638,49 @@ const { open } = useGuide()
   `{ width, pageWidth, maxHeight, artHeight, compact }`. The card is up to 360pt wide inside a 24pt
   gutter, with 132pt of art (88pt and a 20pt card title when `compact`).
 
-## Fleet chrome without the heavy peers (`@tastic/hud/chrome`)
+## Without the heavy peers (`@tastic/hud/chrome`)
 
-The shared dialogs, stats screen pieces, corner buttons, popover primitives, color picker and style tokens,
-from a standalone entry that never touches the main barrel. It's for an app that has `@tastic/core`,
-`@rific/toaster` and `@rific/updater` but none of Skia, `@tastic/profile` or `@tastic/split-screen` (Hangman). It exports, with
+Settings, the stats rows, the corner buttons, the popover pieces, the color picker and the style tokens, from an entry of
+its own that never touches the main one. It's for an app with neither Skia nor `@tastic/split-screen`. It exports, with
 their props types:
 
-- Dialogs: `BaseSettingsDialog`, `ConfirmDialog`, `ScreenFrame`
-- Updates: `UpdateToast`
-- Stats: `BaseStatsScreen`, `StatSection`, `StatRow`, `AchievementRow`, `LOCKED_BADGE_COLOR`,
-  `AchievementCatalogSection`, `ActivityStatSection`, `useWellColors`, `WELL_SHADOW`, `WellBackground`,
-  `useFrostedWells` (0.32.0+)
-- Chrome: `CornerActionButtons`, `ContentGutter`, `StaggeredWord`, `getStaggeredWordDuration`
-- Overlay cards: `OverlayCard`, `OverlayBackdrop`, `useOverlayCardColors`, `SecondaryButton`, `DialogHeader`, `DialogHeaderStyleProvider`, `useDialogHeaderStyle`, `DialogSurfaceProvider`, `useDialogSurface`, `useCompactDialog`, `isCompactDialogHeight`, `COMPACT_DIALOG_HEIGHT`
-- Popovers (0.23.0+): `PopoverBody`, `PressAwayOverlay`, `usePopoverHost` (and its `PopoverHost` type),
-  `useAutoAlign` (and its `AlignResult`, `PopoverAlign` and `PopoverVerticalAlign` types; `PopoverSide` and `PlacementOptions` 0.44.0+), `InlineColorPicker`, `getInlineColorPickerContentSize`
-- A game's own menus and dials (0.52.0+): `MenuSurfaceProvider`, `MenuSurfaceFrame`, `useMenuLook`, `DialFaceProvider`, `DialFaceLayer`, `useDialFace`
-- Style tokens: `overlayStyles`, `overlayActionStyles`, `MONO_FONT`
+- Settings: `BaseSettingsDialog`
+- Stats: `StatSection`, `StatRow`, `AchievementRow`, `LOCKED_BADGE_COLOR`, `AchievementCatalogSection`,
+  `ActivityStatSection`, `useWellColors`, `WELL_SHADOW`, `WellBackground`, `useFrostedWells`
+- Chrome: `CornerActionButtons`, `StaggeredWord`, `getStaggeredWordDuration`
+- Popovers: `PopoverBody`, `PressAwayOverlay`, `usePopoverHost`, `useAutoAlign`, `PopoverBoundsProvider`, `usePopoverBounds`,
+  `InlineColorPicker`, `getInlineColorPickerContentSize`. `@tastic/profile`'s pickers are built on these.
+- A game's own menus and dials: `MenuSurfaceProvider`, `MenuSurfaceFrame`, `useMenuLook`, `DialFaceProvider`,
+  `DialFaceLayer`, `useDialFace`
+- Style tokens: `MONO_FONT`, and the dial measurements
 
-The popovers are here for `@tastic/profile`: from 0.16 its `ProfilePicker`, `ProfilesScreen` and the rest
-import them (and `ConfirmDialog`) from this entry instead of the main barrel, so a Skia-free app can use
-them. That's why `@tastic/profile` 0.16 needs hud 0.23.0 or later. `useZoneClampedAlign` (it needs `@tastic/split-screen`) and
-`PlayerSetupPanel` (it renders `@tastic/profile`'s pickers) are in `@tastic/hud/lobby` (below), and
-`SectionedDropdown` (its trigger gauge loads Skia) stays main-entry only.
+Each is the same component the main entry exports, so Metro bundles it once whichever entry an app imports it from.
+`useZoneClampedAlign` needs `@tastic/split-screen`, so it's in `@tastic/hud/lobby` (below). `SectionedDropdown` stays in
+the main entry, since its trigger's gauge loads Skia.
 
-Each is the same component the main entry exports and is documented above. Only the import path changes:
-
-```tsx
-import { BaseSettingsDialog, ConfirmDialog, CornerActionButtons } from '@tastic/hud/chrome'
-```
-
-It pulls in only `react`, `react-native`, `react-native-paper`, `react-native-reanimated`,
-`react-native-safe-area-context`, `@rific/auto-paper`, `@rific/core`, `@rific/feedback-press`,
-`@rific/scroll-view/fading`, `@rific/toaster`, `@rific/updater` and `@tastic/core`, for types as well as at runtime: an app whose TypeScript resolves the
-`react-native` export condition (the fleet's tsconfig does) type-checks hud's source, so even a type-only
-import would have to be installed. An app without achievements doesn't need `@tastic/achievements`
-(0.55.0 and earlier did, to type-check). `AchievementUnlockList` isn't here because it renders
-`@tastic/profile`'s `ProfileChip`. A test (`src/__tests__/chromeImports.test.ts`) walks the import graph from
-`src/chrome/index.ts` and fails if anything it reaches imports another package (`import type` included),
-reaches the main barrel, or has a `.web` twin.
-
-Metro resolves both entries to the same source files, so an app that imports some components from here and
-others from `@tastic/hud` still bundles each module once.
+It needs `@rific/updater`, for Settings, beside the peers every entry needs (Peer dependencies, below). An app whose TypeScript resolves the
+`react-native` export condition type-checks this package's source, so even a type-only import would have to be installed.
+A test (`src/__tests__/chromeImports.test.ts`) walks the import graph from `src/chrome/index.ts` and fails if anything it
+reaches imports another package (`import type` included), reaches the main entry, or has a `.web` twin.
 
 ## A loadout without Skia (`@tastic/hud/lobby`)
 
-The pieces a two-seat loadout or lobby screen is built from, from a standalone entry that never touches the
-main barrel (whose `TriggerGaugeHost` and `loadSkiaWeb` reach Skia). It's for an app that has `@tastic/profile`
-and `@tastic/split-screen` but no Skia: `@tastic/shell` loads its loadout through here, so a pack with no Skia
-(CardTastic) can install the shell. It exports, with their props types:
+What a two-seat loadout or lobby screen is built from, from an entry of its own that never touches the main one, whose
+gauge reaches Skia. It's for an app that has `@tastic/split-screen` but no Skia: `@tastic/shell` loads its loadout through
+here, so a game with no Skia can install the shell. It exports, with their props types:
 
-- `PlayerSetupPanel` (and `getColorPopoverId`, `getProfilePopoverId`, `getCpuDifficultyPopoverId`)
 - `ReadyButton`, `SharedActionBand`, `useZoneClampedAlign`
-- `OptionGroup`, `useOptionsCompact`, `OptionActions`
-- the `MenuOption` type (the shape a CPU's difficulty menu is built from)
+- `OptionGroup`, `useOptionsCompact`, `LIST_MAX_WIDTH`, `OptionActions`
+- the types `MenuOption` (one option of a dial's menu) and `LabeledDropdownOption`
 
 ```tsx
-import { PlayerSetupPanel, ReadyButton, SharedActionBand } from '@tastic/hud/lobby'
 import { PressAwayOverlay, usePopoverHost } from '@tastic/hud/chrome'
+import { ReadyButton, SharedActionBand } from '@tastic/hud/lobby'
 ```
 
-It pulls in `react`, `react-native`, `react-native-paper`, `react-native-reanimated`,
-`react-native-safe-area-context`, `@rific/auto-paper`, `@rific/feedback-press`, `@tastic/core`,
-`@tastic/profile` and `@tastic/split-screen`, none of which loads Skia.
-`SectionedDropdown` and `ControlSchemePicker` stay main-entry only: their trigger gauge loads Skia. A test
-(`src/__tests__/lobbyImports.test.ts`) walks the import graph from `src/lobby/index.ts` and fails if anything
-it reaches imports another package, reaches the main barrel or a Skia module, or has a `.web` twin, and if the
-installed `@tastic/profile` or `@tastic/split-screen` imports Skia or the bare `@tastic/hud`. Each piece is
-the same one the main entry exports, so Metro bundles it once whichever entry an app imports it from.
-
-## Skia on web (`@tastic/hud/skia`)
-
-On web, Skia draws through CanvasKit, a WASM file fetched at runtime. `@shopify/react-native-skia` builds
-its `Skia` object from CanvasKit when the module is first evaluated, so a component that imports Skia can't
-even be imported until CanvasKit has loaded. On native there is nothing to wait for.
-
-Every app in the fleet loads Skia the same way, with a host pair: two small files per Skia component, side
-by side, that Metro picks between by platform.
-
-```tsx
-// BoardHost.tsx: native renders the board directly, on the first frame
-import { Board, type BoardProps } from './Board'
-
-export default function BoardHost(props: BoardProps) {
-  return <Board {...props} />
-}
-```
-
-```tsx
-// BoardHost.web.tsx: web imports the board only once CanvasKit has loaded
-import { lazySkia } from '@tastic/hud/skia'
-
-import type { BoardProps } from './Board'
-
-export default lazySkia<BoardProps>(() => import('./Board').then((m) => ({ default: m.Board })))
-```
-
-`lazySkia<P extends object>(load: () => Promise<{ default: ComponentType<P> }>): ComponentType<P>` returns a
-component that renders a `React.lazy` over `loadSkiaWeb().then(load)` inside a `Suspense` with a `null`
-fallback: nothing is drawn, and the board's module isn't even imported, until CanvasKit has loaded. Its
-props pass straight through to the board. Written out by hand, it is:
-
-```tsx
-const LazyBoard = lazy(() => loadSkiaWeb().then(() => import('./Board').then((m) => ({ default: m.Board }))))
-
-export default function BoardHost(props: BoardProps) {
-  return (
-    <Suspense fallback={null}>
-      <LazyBoard {...props} />
-    </Suspense>
-  )
-}
-```
-
-- Import the host, never `Board` itself, everywhere else in the app.
-- Call `lazySkia` at module scope, as above, so the component is created once. Called during a render, it
-  would be a new component every time, remounting the board.
-- Import from `@tastic/hud/skia`. It carries none of the main entry's heavier peers (only `react`), so it
-  works in every app. `loadSkiaWeb` and `locateSkiaWebFile` are also exported from `@tastic/hud`;
-  `lazySkia` is only on `@tastic/hud/skia`.
-- PuckTastic and DuelTastic each had an identical copy of `lazySkia` (`src/shared/lazySkia.tsx`); they
-  switch to this one when they take the release that has it.
-- A test that imports a native host imports Skia, which throws under Jest (no native bindings). Mock the
-  host, or don't import the screen that uses it.
-
-`loadSkiaWeb()` fetches the app's `public/canvaskit.wasm` from `<baseUrl>/canvaskit.wasm`: under the Expo base
-URL (`experiments.baseUrl`, e.g. `/snake/canvaskit.wasm`) when the app has one, and `/canvaskit.wasm` when it
-doesn't. There's nothing to wire up: babel-preset-expo inlines `process.env.EXPO_BASE_URL` into hud's source
-when Metro bundles it, the same as in the app's own code. It's idempotent, so every host can call it.
-
-That rule is `locateSkiaWebFile(file: string): string`, also exported from `@tastic/hud/skia`, for code that
-calls Skia's own `LoadSkiaWeb` or `WithSkiaWeb` (`opts={{ locateFile: locateSkiaWebFile }}`). Without it,
-canvaskit looks for the file next to the running script or the page, which under a base URL is the wrong
-place: from `/snake` (no trailing slash) it asks for `/canvaskit.wasm`, and a static-output app can end up
-asking under `/_expo/static/js/web/`. `LoadSkiaWeb` also keeps its first call's result, a failed load
-included, for the rest of the page's life.
-
-`TriggerGaugeHost` uses the web half on both platforms: the main entry can't import Skia up front, since every
-app that imports `@tastic/hud` would then load Skia, including in its tests.
+`SectionedDropdown` and `ControlSchemePicker` stay in the main entry: their trigger's gauge loads Skia. A test
+(`src/__tests__/lobbyImports.test.ts`) walks the import graph from `src/lobby/index.ts` and fails if anything it reaches
+imports another package, reaches the main entry or a Skia module, or has a `.web` twin.
 
 ## Install
 
@@ -1206,40 +690,28 @@ Published to the public npm registry as `@tastic/hud`.
 npm install @tastic/hud
 ```
 
-## ContentGutter
-
-Caps a play area at `maxContentWidth` and splits the leftover width into two equal gutters
-(`leftGutter`/`rightGutter` decorations). The width it clamps against is the window's own
-(`useWindowDimensions()`): the OS turns the screen, so a landscape window already reports its landscape
-width. The clamp is `@tastic/core`'s `computeContentBounds`.
-
 ## Peer dependencies
 
-None of these are bundled, so use whatever versions your app already has. Seven are marked `optional` in
-`peerDependenciesMeta` so a light app can install hud without the ones it doesn't use: `./guide` needs
-none of the seven, `./chrome` needs only `@tastic/core`, `@rific/toaster` and `@rific/updater`, and `./lobby` needs `@tastic/core`, `@tastic/profile` and
-`@tastic/split-screen` but never Skia. **npm does not install optional peers for you**, so an app that imports the
-main `@tastic/hud` entry must list every peer that entry loads in its own `dependencies`, including
-the five optional ones marked "main entry" below. Without them, Metro fails to bundle with "Unable to
-resolve module".
+None of these are bundled, so use whatever versions your app already has. The last four are marked `optional` in
+`peerDependenciesMeta`, so a light app can install hud without the ones it doesn't use. **npm does not install optional
+peers for you:** an app that imports an entry must list every peer that entry needs in its own `dependencies`, or Metro
+fails to bundle with "Unable to resolve module".
 
 | Peer | Floor | Needed by |
 | --- | --- | --- |
 | `react`, `react-native` | >=19.0.0, >=0.76.0 | every entry |
-| `react-native-paper` | >=5.0.0 | main entry, `./guide`, `./chrome`, `./lobby` |
-| `react-native-reanimated` | >=3.0.0 | main entry (`StaggeredWord`), `./guide`, `./chrome` (`StaggeredWord`) |
-| `@rific/auto-paper` | >=0.13.0 | main entry (it needs the nested `Portal.Host` first shipped in 0.12.2; `OverlayCard` uses `BlurView` and `useBlur`, and `BaseSettingsDialog`'s Blur row uses `useBlurModule` and `useThemeSettings`, all in 0.12.2), `./guide`, `./chrome`, `./lobby` |
-| `@rific/scroll-view` | >=1.3.0 | main entry and `./chrome`: `BaseSettingsDialog`'s rows scroll in its `FadingScrollView`, as `BaseStatsScreen` and the dropdowns do, from `@rific/scroll-view/fading`. That entry point needs no `react-native-keyboard-controller`. On iOS the fade needs `maskedView` handed to its `FadingScrollConfigProvider` |
-| `@rific/feedback-press` | >=0.14.0 | main entry (`BaseSettingsDialog`'s Music row uses `useMusicSettings`, first shipped in 0.14.0), `./guide`, `./chrome`, `./lobby` |
-| `@rific/core` | >=0.4.0 | main entry and `./chrome`: `BaseSettingsDialog`'s Keep Awake row (`useKeepAwakeSettings`, `useExpoKeepAwake`, first shipped in 0.4.0) |
-| `react-native-safe-area-context` | >=5.0.0 | main entry and `./lobby` (`useZoneClampedAlign`), `./chrome` (`BaseSettingsDialog`) |
-| `@tastic/core` | >=0.15.0, optional | main entry: `BaseSettingsDialog` and `ControlSchemePicker` (`useIsTouchPrimaryDevice`), `InlineColorPicker` and `TriggerGauge` (`clamp`), `ContentGutter` (`computeContentBounds`); `./chrome` (`BaseSettingsDialog`, `InlineColorPicker`, `ContentGutter`); `./lobby` (`PlayerSetupPanel`'s color picker). 0.15 is where the OS turns the screen and core stops drawing a turn: this package follows no turn of its own, so on core 0.14 its dialogs and popovers would stay upright on a turned screen |
-| `@rific/toaster` | >=0.13.0, optional | main entry and `./chrome`: `UpdateToast` (a toast with a `duration` of its own, first shipped in 0.13.0) |
-| `@rific/updater` | >=0.4.0, optional | main entry and `./chrome`: `BaseSettingsDialog`, `UpdateToast` |
-| `@tastic/profile` | >=0.34.0, optional | main entry: `PlayerSetupPanel` (its seat button is `ProfilePicker` or `OptionPicker`; `takenColors` is its color page's `takenValues`, first shipped in 0.32.0; a seat menu narrowed to its room, `PICKER_MENU_MIN_WIDTH` and the sizes' `width`, and its Remove row, in 0.34.0), `AchievementUnlockList` (`ProfileChip`); `./lobby` (`PlayerSetupPanel`) |
-| `@tastic/split-screen` | >=0.7.2, optional | main entry and `./lobby`: `useZoneClampedAlign` (a zone's whole `rect`, first shipped in 0.7.0, and the band's middle, `sharedMidY`, with side by side halves' `rect`, in 0.7.2) |
-| `@shopify/react-native-skia` | >=2.6.0, optional | `TriggerGaugeHost`'s gauge (loaded when one mounts) and `./skia` |
-| `@tastic/achievements` | >=0.2.0, optional | main entry, only to type-check: `AchievementUnlockList` (`AchievementTier`). `./chrome`, `./guide` and `./lobby` don't need it |
+| `react-native-paper` | >=5.0.0 | every entry |
+| `react-native-reanimated` | >=3.0.0 | the main entry, `./guide` and `./chrome` |
+| `react-native-safe-area-context` | >=5.0.0 | every entry |
+| `@rific/auto-paper` | >=0.16.0 | every entry |
+| `@rific/core` | >=0.6.0 | every entry: `useIsTouchPrimaryDevice` and `clamp`, first shipped in 0.6.0 |
+| `@rific/dialogs` | >=0.1.0 | every entry |
+| `@rific/feedback-press` | >=0.16.0 | every entry |
+| `@rific/scroll-view` | >=1.3.0 | every entry. Only `@rific/scroll-view/fading` is used, which needs no `react-native-keyboard-controller`. On iOS the fade needs `maskedView` handed to its `FadingScrollConfigProvider` |
+| `@rific/updater` | >=0.4.0, optional | the main entry and `./chrome`: `BaseSettingsDialog`'s Check for Updates |
+| `@tastic/split-screen` | >=0.7.2, optional | the main entry and `./lobby`: `useZoneClampedAlign` (the band's middle, `sharedMidY`, and side by side halves' `rect`, first shipped in 0.7.2) |
+| `@rific/skia` | >=0.1.0, optional | the main entry: `TriggerGaugeHost` |
+| `@shopify/react-native-skia` | >=2.6.0, optional | the main entry: the gauge `TriggerGaugeHost` loads |
 
 ---
 

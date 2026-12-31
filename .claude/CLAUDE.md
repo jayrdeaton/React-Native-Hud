@@ -4,15 +4,28 @@ This file provides guidance to Claude Code when working in this repository.
 
 # `@tastic/hud`
 
-The shared UI of the Tastic games: popovers and option dials that open in place, seat panels, dialogs, the Settings sheet and page, the stats screen's pieces, the How to Play guide, and the web loader for Skia. Two people can use it at once on one device, because nothing one player opens blocks the other's half.
+The shared UI of the Tastic games: popovers and option dials that open in place, the ready button, the stats rows, the How to Play guide, and the games' Settings. Two people can use it at once on one device, because nothing one player opens blocks the other's half.
 
 On npm, public. `@tastic/split-screen` lays out the two halves and turns player 2's. `@tastic/shell` builds most games' screens from this kit. `@tastic/profile` draws the seat pickers and imports its popover pieces from here.
+
+**What isn't here any more** (the audit of the `@rific` and `@tastic` packages, 2026-12-30: other kinds of apps were installing this for its dialogs). Nothing is re-exported, so an app imports each from its new home:
+
+| Moved | To |
+| --- | --- |
+| The dialogs, their looks (header, surface, accent, lettering), `ScreenFrame`, `SettingIcon`, `useHoldScroll`, the general Settings page, and `BaseStatsScreen`, as `Page` | `@rific/dialogs` |
+| `loadSkiaWeb`, `lazySkia`, `locateSkiaWebFile` and the `./skia` entry | `@rific/skia` |
+| `UpdateToast` | `@rific/updater/toast` |
+| `PlayerSetupPanel`, `AchievementUnlockList` | `@tastic/shell` |
+| `ContentGutter`, `CornerStatusBadges` | Deleted: nothing used them |
+
+Anything an app that isn't a game would want goes in one of those, not here.
 
 ## How these notes work
 
 - **This file is the rules as they stand.** The README documents the components and their props. The reasons, measurements and history are in `.claude/notes/`, one file per topic, and each section below names its own. Read the one you need before you change that part.
 - **Keep it short.** When a rule changes, rewrite it here. Put the story (what Jay said, what was measured, what was tried) in the notes file, dated. Don't add a dated section here for each change.
 - **When two notes disagree, the later date wins.** Many old entries say "unreleased": everything up to 0.54.0 is out.
+- The notes keep the history of what moved out too: its rules are in the new package's own CLAUDE.md now.
 - The index at the end lists every section title this file used to have. Code comments and other repos cite those titles.
 
 ## Commands
@@ -51,46 +64,37 @@ Each component is one file in `src/`, named after it. Beyond those:
 | Path | |
 | --- | --- |
 | `index.ts` | The main entry. |
-| `chrome/`, `guide/`, `lobby/`, `skia/` | The light entries. `guide/` has its own components, `skia/` has `lazySkia`, and the other two only re-export. |
+| `chrome/`, `guide/`, `lobby/` | The light entries. `guide/` has its own components, and the other two only re-export. |
 | `useAutoAlign.ts` | Where every popover opens: `placePopover` decides, `usePlacement` measures. `useZoneClampedAlign.ts` adds the player's half. |
-| `overlayCard.ts`, `OverlaySurface.tsx` | The dialogs' shared card, backdrop and button row. |
+| `BaseSettingsDialog.tsx` | A game's rows, in `@rific/dialogs`' `SettingsPage`. |
 | `wellSurface.ts`, `WellBackground.tsx` | The raised cards on a screen. |
 | `dialMetrics.ts` | The dials' sizes, exported so a control beside them can match. |
 | `menuOption.ts` | The `MenuOption` type alone, so `./lobby` can export it without reaching Skia. |
-| `loadSkiaWeb.ts`, `loadSkiaWeb.web.ts`, `locateSkiaWebFile.ts` | The web loader for Skia, and the no-op native gets. |
 
 ### Entries
 
 | Entry | For | May import |
 | --- | --- | --- |
 | `.` | An app with every peer | Anything |
-| `./chrome` | Dialogs, Settings, stats and popovers, with no Skia, profile or split-screen | `react`, `react-native`, Paper, Reanimated, safe-area-context, auto-paper, `@rific/core`, feedback-press, scroll-view's `/fading`, toaster, updater, `@tastic/core`. Never achievements, not even as a type. |
-| `./guide` | How to Play alone | `react`, `react-native`, Paper, Reanimated, auto-paper, feedback-press |
-| `./lobby` | A loadout with no Skia | What `./chrome` may, less `@rific/core`, scroll-view, toaster and updater, plus profile and split-screen |
-| `./skia` | An app's Skia host files | `react` only. Skia's `/src/web` only from the `.web` file. |
+| `./chrome` | Settings, stats and popovers, with no Skia or split-screen | `react`, `react-native`, Paper, Reanimated, safe-area-context, auto-paper, `@rific/core`, `@rific/dialogs` with its `/settings` (which needs updater), feedback-press. Never achievements, not even as a type. |
+| `./guide` | How to Play alone | `react`, `react-native`, Paper, Reanimated, auto-paper, `@rific/dialogs`, feedback-press |
+| `./lobby` | A loadout with no Skia | `react`, `react-native`, Paper, safe-area-context, auto-paper, `@rific/dialogs`, feedback-press, split-screen |
 
-- **The boundaries are tested.** `chromeImports`, `guideImports`, `lobbyImports` and `skiaImports` walk each entry's real imports. The unit tests mock every peer, so without these a slip would only show as an app that won't bundle. CardTastic and AlphaTastic have no Skia.
+- **The boundaries are tested.** `chromeImports`, `guideImports` and `lobbyImports` walk each entry's real imports. The unit tests mock every peer, so without these a slip would only show as an app that won't bundle. CardTastic and AlphaTastic have no Skia.
 - `./lobby` leaves out `SectionedDropdown`, which reaches Skia through its gauge.
 - **An entry file can't have a `.web` twin.** Metro doesn't pick a platform file for a path in `exports`, only for the relative imports under it.
 - Each entry needs a line in `tsup.config.cjs` and one in `package.json`'s `exports`. Never write two imports of one file that differ only by case.
 
 ### Public API and peers
 
-- `src/index.ts` and the four entries' own `index.ts` are the list. A new component for a game without Skia goes in `./chrome` or `./lobby` too.
+- `src/index.ts` and the three entries' own `index.ts` are the list. A new component for a game without Skia goes in `./chrome` or `./lobby` too.
 - `TriggerGauge` is never exported, only its props type. Exporting it would load Skia for everyone who imports the main entry. `TriggerGaugeHost` is the one way to draw it.
-- Nothing is bundled. Core, profile, split-screen, achievements, toaster, updater and Skia are optional peers, so a light app can leave them out. The rest are required.
+- Nothing is bundled. Split-screen, updater, Skia and `@rific/skia` are optional peers, so a light app can leave them out. The rest are required. `@tastic/achievements` is a dev dependency only, for the one test that checks its rows still fit `AchievementCatalogSection`.
 - A floor goes up only for something the source uses, and the README's table goes up with it. `.npmrc` sets `legacy-peer-deps`, so npm installs no peers by itself.
 
 ## Skia
 
-Notes: `notes/skia.md`.
-
-- **An app loads a Skia component one way, through a pair of host files.** `BoardHost.tsx` imports the component directly, so native draws on the first frame. `BoardHost.web.tsx` is `export default lazySkia(() => import('./Board'))` from `@tastic/hud/skia`, called once at module scope. `lazy` over `loadSkiaWeb()` by hand is the same thing.
-- **Why:** on the web Skia binds to CanvasKit as its module loads, so the module can't load before CanvasKit does. In Jest, real Skia throws as it's imported.
-- `TriggerGaugeHost` stays lazy on native too, because the main entry reaches it and every app's tests would otherwise load Skia.
-- `loadSkiaWeb.ts` must never import Skia's `/src/web`, not even behind a condition: Metro would still pull it into the native bundle.
-- **The wasm comes from the app's base URL** (`locateSkiaWebFile`, from `EXPO_BASE_URL`). Skia keeps the first load for the life of the page, a failed one too, so everything that loads it has to pass that rule.
-- Only a web export, opened and clicked through, proves Skia loads.
+- **Only the dials' gauge draws with it** (`TriggerGauge`). `TriggerGaugeHost` loads that through `@rific/skia`'s `lazySkia`, on native too, because the main entry reaches it and every app's tests would otherwise load Skia. How an app loads a Skia component of its own is in that package's README. The history is in `notes/skia.md`.
 
 ## Popovers
 
@@ -129,39 +133,19 @@ Notes: `notes/option-dials.md`.
 
 ## Dialogs
 
-Notes: `notes/dialogs.md`.
+Their rules are in `@rific/dialogs`' `.claude/CLAUDE.md`, and their history in `notes/dialogs.md`. What's left here:
 
-- **Every dialog is one family** (Jay: "I value consistency above all else"). Build one from `OverlayBackdrop`, `OverlayCard`, `DialogHeader` and `overlayActionStyles`, or use `ConfirmDialog`. Never draw a card, a title or a button row by hand.
-- **The card** is the theme's plain surface: no elevation tint, no border, the theme's corner radius, 24pt padding, 360 wide at most.
-- **`DialogHeader` has one form:** a 32pt icon beside a bold title, everywhere. A game can make every header quiet with `DialogHeaderStyleProvider`. `useCompactDialog` is for a body that has to tighten in a short space.
-- **Buttons:** one contained primary on the right, and `SecondaryButton` on the left, outlined in the card's text color and never a theme or seat color. Each is at least 128 wide by `minWidth`: a `flexBasis` lands on the wrong axis in Paper's iOS button.
-- **Words** (Jay): labels in Title Case, buttons one word, captions short commands in sentence case.
-- **Android back** is Cancel, and `ConfirmDialog` always takes the press. For a card with one button, pass `onCancel` without `cancelLabel`.
-- **Blur** follows the player's setting. `BlurView` doesn't read it by itself, so pass `blur={useBlur()}`.
-- **`DialogSurfaceProvider`** puts a game's own surface behind every card, with no blur under it.
-- **`DialogAccentProvider`** gives the player's color as they picked it. A Portal is drawn outside the provider, so a dialog reads the accent itself and hands it to its header with `accentHeaderProps`.
 - **`useQuitConfirmation(hasProgress, onConfirmedBack)`:** `hasProgress` stays a function, read when back is pressed. A plain value makes a loop with the game's own pause. The hook draws no dialog.
-- **An update that arrives by itself is a toast, never a dialog** (Jay: a dialog is "blocking and annoying if youre in a game"). `UpdateToast` is the one every app mounts, and its `hold` keeps it quiet during a match. No opt-in, and no way back to a dialog.
-- Settings' Check for Updates still asks in a `ConfirmDialog`, since there the player asked. It says when the update came out through `releasedLabel`.
-- **Tried and dropped:** a frosted footer behind Done. A scrolling dialog uses `FadingScrollView` from `@rific/scroll-view/fading`.
+- The How to Play card is made of that package's pieces. A Portal is drawn outside the accent's provider, so the card reads the accent itself and hands it to its header with `accentHeaderProps`.
 
 ## Settings
 
-Notes: `notes/settings.md`.
+Notes: `notes/settings.md`. The shared rows and how the page is mounted are `@rific/dialogs`' (its CLAUDE.md, "Settings").
 
-- **`BaseSettingsDialog` is the same in every game.** A game adds its own sections as `children`, or first as `leading`, which then heads the shared rows GENERAL. Don't add a prop that restyles or renames a shared row.
-- **`presentation='page'`** is for any app whose settings would scroll in the card (Jay: "the bar should be low"). The shell always uses it. Dialog and page draw the same `rows`.
-- **A row shows only where it does something:**
-  - Keep Awake reads `@rific/core`'s setting by itself, on a touch device whose app handed that provider `expo-keep-awake`.
-  - Edge Guard is on iOS and Android, when the app passes both its props. On Android the app also spreads `edgeGuardScreenOptions` from `@tastic/edge-guard` over its play screen.
-  - Blur needs `expo-blur`, and never shows on Android.
-  - Music is opt-in (`showMusic`). Haptics and Check for Updates are native only.
-- Sound, Music and Haptics wrap two to a row. Sound and Haptics give their own feedback, and only when switched on. On iOS a line under them always says that silent mode mutes sound and music.
+- **`BaseSettingsDialog` is that page with a game's rows,** the same in every game. It's a page only: the card form went with the move. A game adds its own sections as `children`, or first as `leading`. Don't add a prop that restyles or renames a shared row.
+- **Edge Guard** goes over Keep Awake, on iOS and Android, when the app passes both its props. On Android the app also spreads `edgeGuardScreenOptions` from `@tastic/edge-guard` over its play screen.
 - **The rows that lead elsewhere** (How to Play, Rules, Profiles) call `onDismiss()` first, so two overlays never stack.
-- **`links` is the ABOUT section:** More Games, Support and Privacy Policy, opened with `Linking.openURL`. It links to a page that lists the games, never to a list of them (Jay). The addresses are the app's: none of ours goes in this package.
-- Every press goes through feedback-press, the Appearance picker's segments too.
-- **How it's mounted:** one Portal holding a `ScreenFrame` with a portal host of its own, from the first open on and then kept, so the closing fade plays and its confirms open above it. The page's width is the window's in points, not a percentage.
-- Its `useUpdater` has `autoCheck: false`, since the app's `UpdateToast` already checks.
+- **`rowsBefore` and `rowsAfter` are false with nothing to show,** never an empty fragment: the page draws the group, and the GENERAL label over it, for anything it's handed.
 
 ## How to Play
 
@@ -181,22 +165,17 @@ Notes: `notes/guide.md`.
 Notes: `notes/stats-and-achievements.md`.
 
 - **A well** (a stats section, an achievement, a Home tile) is the dialogs' surface with `WELL_SHADOW`, and no tint (Jay). Use `useWellColors` and `WellBackground`, which frosts where the dialogs do.
-- **`BaseStatsScreen`:**
-  - In a window wider than tall there's no header band: the arrow stands in the corner and the page runs the full height. `maxContentWidth` is side padding there, not a wrapper.
-  - On Android it drops children scrolled off the page. So nothing may draw outside its own box, and an open popover holds the page still (`ScrollHold.tsx`). Never switch the dropping off on a mounted page: that takes half a second on a slow phone.
-- `@tastic/achievements` is only ever a type import, so tier colors come in as a prop. Only `AchievementUnlockList` has one. **Nothing `./chrome` reaches may:** apps type-check its source, so a type import alone puts that package, and its Game Center code, in apps that aren't games. `AchievementCatalogSection` writes its row type out itself.
+- **On Android `Page` drops children scrolled off it.** So nothing here may draw outside its own box, and an open `PopoverBody` holds the page still (`useHoldScroll`, from `@rific/dialogs`).
+- **Nothing `./chrome` reaches may import `@tastic/achievements`, not even a type:** apps type-check its source, so a type import alone puts that package, and its Game Center code, in apps that aren't games. `AchievementCatalogSection` writes its row type out itself.
 - In light mode the check marks and progress bars are the tier color darkened by half, since gold and silver don't show on white. The badge keeps its color.
 - Section headings are in the theme's font, with a game's `LetteringProvider` label over it.
-- **`hitSlop` on the corner buttons and the stats arrow stays opt-in** (Jay). Whoever passes it checks what's next to the button.
+- **`hitSlop` on the corner buttons stays opt-in** (Jay). Whoever passes it checks what's next to the button.
 
 ## Seats
 
 Notes: `notes/seats.md`.
 
-- **`PlayerSetupPanel` is one button and one menu for each seat,** with the color on a Color row inside the menu. The menus are profile's `ProfilePicker` for a person and `OptionPicker` for a CPU.
-- The other seats' picks (`takenColors`, `takenProfileIds`) are shown and can't be picked, not hidden.
-- `previewValue` changes how a color is drawn. What's saved and handed back is always the real one.
-- `onRemove` adds the red Remove row at the end of the menu.
+- `PlayerSetupPanel` is `@tastic/shell`'s, with its rules. `notes/seats.md` has its history up to then.
 - **`ReadyButton`** is an outline on a plain screen, and a pill over a picture or a felt (`surfaceColor`, `dark`). `label` replaces READY? where the press starts something.
 - `CornerActionButtons` puts back and settings in the screen's corners. When two people face each other those corners are player 2's, so use `SharedActionBand` in the band between them.
 
@@ -205,15 +184,14 @@ Notes: `notes/seats.md`.
 Notes: `notes/rotation.md`.
 
 - **Nothing here turns.** The OS turns the screen, and split-screen turns player 2's half. No component takes a `rotation` prop: don't bring one back. Read the window with `useWindowDimensions()`.
-- `ScreenFrame` is a full-size frame with an optional portal host and a width cap. `portalHost` must not change while it's mounted.
 
 ## Testing
 
 Notes: `notes/architecture-and-tests.md`.
 
 - Jest through `@infinitetoken/jest-config/react-native`, in jsdom with React Testing Library. Tests are in `src/__tests__/`. The coverage floor is the shared 70%: don't set a lower one here.
-- `src/__mocks__/` stands in for React Native, Paper and every other peer, wired in `jest.config.cjs`. Import a `mock*` helper from `../__mocks__/react-native`, not from `react-native`, or TypeScript won't see it.
-- `jest.config.cjs` compiles to CommonJS, because Jest can't run a real dynamic `import()`, which the lazy Skia load is.
+- `src/__mocks__/` stands in for React Native, Paper and most other peers, wired in `jest.config.cjs`. `@rific/dialogs` and `@rific/skia` are the real ones, as built, over the same stand-ins; `SettingsPage` isn't, so a test reads what it was handed. Import a `mock*` helper from `../__mocks__/react-native`, not from `react-native`, or TypeScript won't see it.
+- `jest.config.cjs` compiles to CommonJS, because Jest can't run a real dynamic `import()`, which `TriggerGaugeHost`'s import is.
 - New behavior gets a test, and a fix's test should fail with the fix taken out.
 - jsdom lays nothing out. Check a layout change in a game, on the web first: upright, sideways, a narrow window, and two people face to face.
 - `tsconfig.json` keeps only the `react-native-legacy-deep-imports` condition, for React Native 0.88's older types. `TODO.md` says when it can go.
@@ -221,10 +199,6 @@ Notes: `notes/architecture-and-tests.md`.
 ## Code Style
 
 The shared `@infinitetoken/eslint-config/react-native` preset and its Prettier config: single quotes, no semicolons, no trailing commas, print width 1000. Comments say why. No em dashes or en dashes anywhere (Jay).
-
-## Open
-
-- **`useSeatPickerAlign`** (on `PlayerSetupPanel`) has no user left: the shell dropped its own `usePickerAlign`, and its tests check that this one stays unset. Removing it is a minor (`seats.md`).
 
 ## Index of the notes
 

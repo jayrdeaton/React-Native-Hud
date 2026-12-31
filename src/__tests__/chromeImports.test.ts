@@ -1,22 +1,19 @@
 import { existsSync, readFileSync } from 'fs'
 import { dirname, join, relative } from 'path'
 
-// `@tastic/hud/chrome` exists so an app without hud's heavy peers (Hangman: no Skia, no @tastic/profile,
-// no @tastic/split-screen) can still use the fleet's shared dialogs and stats screen. Unlike src/guide/,
+// `@tastic/hud/chrome` exists so an app without hud's heavy peers (no Skia, no @tastic/split-screen) can
+// still use the shared Settings, stats rows and popover pieces. Unlike src/guide/,
 // the chrome entry re-exports files that live in src/ itself, side by side with barrel-only files, so a
 // directory listing can't define the boundary. This walks the real relative-import graph from
 // src/chrome/index.ts instead, so a heavy import added to any shared file it reaches (BaseSettingsDialog
-// pulling in split-screen, say) fails here rather than in Hangman's Metro bundle. The unit tests mock
+// pulling in split-screen, say) fails here rather than in that app's Metro bundle. The unit tests mock
 // every peer, so nothing else would catch it.
 
 const SRC = join(__dirname, '..')
 const ENTRY = join(SRC, 'chrome', 'index.ts')
 
-// The chrome entry's own peers. @tastic/core and @rific/updater are optional peers of the package, but
-// this entry needs them (the Settings sheet's touch check and the color picker's clamp, the update flow);
-// Hangman has both. @rific/core is
-// the Settings sheet's Keep Awake setting; every app already has it (feedback-press peers on it).
-const ALLOWED = new Set(['react', 'react-native', 'react-native-paper', 'react-native-reanimated', 'react-native-safe-area-context', '@rific/auto-paper', '@rific/core', '@rific/feedback-press', '@rific/scroll-view/fading', '@rific/toaster', '@rific/updater', '@tastic/core'])
+// The chrome entry's own peers. @rific/dialogs/settings needs @rific/updater, an optional peer of the package.
+const ALLOWED = new Set(['react', 'react-native', 'react-native-paper', 'react-native-reanimated', 'react-native-safe-area-context', '@rific/auto-paper', '@rific/core', '@rific/dialogs', '@rific/dialogs/settings', '@rific/feedback-press'])
 
 type Edge = { specifier: string; typeOnly: boolean }
 
@@ -70,12 +67,8 @@ describe('@tastic/hud/chrome import boundary', () => {
     expect(files.map(name)).toEqual(
       expect.arrayContaining([
         'BaseSettingsDialog.tsx',
-        'BaseStatsScreen.tsx',
-        'ConfirmDialog.tsx',
-        'UpdateToast.tsx',
         'AchievementCatalogSection.tsx',
-        'overlayCard.ts',
-        'SecondaryButton.tsx',
+        'StatSection.tsx',
         // The popover pieces and color picker @tastic/profile 0.16+ imports from here.
         'PopoverBody.tsx',
         'PressAwayOverlay.tsx',
@@ -86,9 +79,8 @@ describe('@tastic/hud/chrome import boundary', () => {
     )
   })
 
-  it('never reaches the main barrel or a profile-dependent module', () => {
+  it('never reaches the main barrel', () => {
     expect(files.map(name)).not.toContain('index.ts')
-    expect(files.map(name)).not.toContain('AchievementUnlockList.tsx')
   })
 
   it.each(files.map((file) => [name(file), file]))('%s imports only chrome-safe packages', (_name, file) => {

@@ -1,8 +1,8 @@
+import { useLettering } from '@rific/dialogs'
 import { ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { Text } from 'react-native-paper'
 
-import { useLettering } from './Lettering'
 import { WellBackground } from './WellBackground'
 import { useWellColors, WELL_SHADOW } from './wellSurface'
 

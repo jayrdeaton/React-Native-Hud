@@ -1,6 +1,6 @@
 import { defaultColors, getContrastColor, SeedColor } from '@rific/auto-paper'
+import { clamp } from '@rific/core'
 import { TouchableRipple } from '@rific/feedback-press'
-import { clamp } from '@tastic/core'
 import { type ReactNode, type RefObject } from 'react'
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { Icon, Text } from 'react-native-paper'

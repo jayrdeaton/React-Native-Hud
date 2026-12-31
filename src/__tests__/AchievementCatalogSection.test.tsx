@@ -1,4 +1,5 @@
 import { getBlendedColor, useAutoPaperTheme } from '@rific/auto-paper'
+import { LetteringProvider } from '@rific/dialogs'
 import type { AchievementCatalogRow } from '@tastic/achievements'
 import { render } from '@testing-library/react'
 import { Icon, ProgressBar, Text } from 'react-native-paper'
@@ -6,7 +7,6 @@ import { Icon, ProgressBar, Text } from 'react-native-paper'
 import { mockViewRender } from '../__mocks__/react-native'
 import { AchievementCatalogSection } from '../AchievementCatalogSection'
 import { LOCKED_BADGE_COLOR } from '../AchievementRow'
-import { LetteringProvider } from '../Lettering'
 
 // See AchievementRow.test.tsx's own header comment for why this inspects the Text mock directly
 // rather than screen.getByText.

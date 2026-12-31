@@ -2,6 +2,8 @@
 
 Detail and history behind `.claude/CLAUDE.md`, moved here word for word on 2026-12-29. When two entries disagree, the later date wins.
 
+The loader moved to `@rific/skia` on 2026-12-30. This is its history up to then.
+
 ### One way to load Skia: the host pair and `@tastic/hud/skia` (2026-10-17)
 
 `SkiaGate` was extracted in 2026-09 from hand-copied `SkiaGate.tsx`/`SkiaGate.web.tsx` pairs in seven apps

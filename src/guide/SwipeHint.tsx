@@ -32,8 +32,8 @@ const ARROW_ICON: Record<SwipeDirection, string> = { up: 'arrow-up', down: 'arro
 // AirHockey, BoxHockey) each need for their first card, so it lives here once rather than being
 // redrawn per app. The mouse variant is the same card on desktop web for a seat that plays by
 // dragging; Snake and AirHockey each drew their own before it existed. Plain Views plus Reanimated:
-// no Skia, no SVG, so it renders identically in every consuming app (Hangman, which has neither,
-// included). Under reduced motion the pointer just rests at the midpoint, still visible.
+// no Skia, no SVG, so it renders identically in every consuming app (one with
+// neither included). Under reduced motion the pointer just rests at the midpoint, still visible.
 export function SwipeHint({ direction = 'right', pointer = 'finger', color, length = 96 }: SwipeHintProps) {
   const { colors } = useAutoPaperTheme()
   const tint = color ?? colors.primary

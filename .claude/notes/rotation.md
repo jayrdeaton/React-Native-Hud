@@ -2,6 +2,8 @@
 
 Detail and history behind `.claude/CLAUDE.md`, moved here word for word on 2026-12-29. When two entries disagree, the later date wins.
 
+`ScreenFrame` moved to `@rific/dialogs` on 2026-12-30, and `ContentGutter` was deleted.
+
 ## ContentGutter reads the rotated footprint (2026-09-19)
 
 (Superseded 2026-11-17: `ContentGutter` reads plain `useWindowDimensions()`, see the last section.)

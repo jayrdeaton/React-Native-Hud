@@ -2,6 +2,8 @@
 
 Detail and history behind `.claude/CLAUDE.md`, moved here word for word on 2026-12-29. When two entries disagree, the later date wins.
 
+On 2026-12-30 the dialogs, the Skia loader (with the `./skia` entry), the update toast and the player setup panel left this package: `.claude/CLAUDE.md` says where each went and what each entry holds now.
+
 ### The chrome subpath - `@tastic/hud/chrome` (2026-10-14)
 
 `src/chrome/index.ts` re-exports the fleet's shared chrome from the existing files in `src/`:

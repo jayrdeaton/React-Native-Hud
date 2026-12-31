@@ -1,4 +1,4 @@
-import { useIsTouchPrimaryDevice } from '@tastic/core'
+import { useIsTouchPrimaryDevice } from '@rific/core'
 
 import { MenuOption, SectionedDropdown } from './SectionedDropdown'
 import { AlignResult } from './useAutoAlign'

@@ -1,10 +1,10 @@
 import { getBlendedColor, useAutoPaperTheme } from '@rific/auto-paper'
+import { useLettering } from '@rific/dialogs'
 import { Fragment } from 'react'
 import { StyleSheet } from 'react-native'
 import { Text } from 'react-native-paper'
 
 import { AchievementRow, LOCKED_BADGE_COLOR } from './AchievementRow'
-import { useLettering } from './Lettering'
 
 // The shape of a row from @tastic/achievements' getAchievementCatalogRows, written out here rather than
 // imported, as ActivityStatSection's ActivityStats is. This file is in @tastic/hud/chrome, and an app
@@ -44,9 +44,8 @@ interface Props {
 // fleet app's own achievements.tsx (Snake, AirHockey, BoxHockey, Pong, LightCycles), where this
 // exact heading/list pair backed the bottom of the stats screen. Returns a Fragment, not a View:
 // every existing call site rendered the heading and each row as flat siblings inside
-// BaseStatsScreen's own gap-spaced ScrollView content, and wrapping them in a container here would
-// change that spacing (BaseStatsScreen's own `content` style already supplies the gap between
-// every child, this component included).
+// a stats page's own gap-spaced content (@rific/dialogs' Page), and wrapping them in a container here
+// would change that spacing.
 //
 // Resolves each row's own locked-vs-unlocked badgeColor (tierColor when unlocked,
 // LOCKED_BADGE_COLOR when not) here rather than upstream in row computation, matching

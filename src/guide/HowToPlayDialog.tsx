@@ -1,15 +1,11 @@
 import { useAutoPaperTheme } from '@rific/auto-paper'
+import { accentHeaderProps, DialogHeader, isCompactDialogHeight, overlayActionStyles, OverlayBackdrop, OverlayCard, SecondaryButton, useDialogAccent, useOverlayCardColors } from '@rific/dialogs'
 import { Button } from '@rific/feedback-press'
 import { type ComponentRef, useEffect, useRef, useState } from 'react'
 import { BackHandler, type NativeScrollEvent, type NativeSyntheticEvent, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { Portal, Text } from 'react-native-paper'
 import { useReducedMotion } from 'react-native-reanimated'
 
-import { accentHeaderProps, useDialogAccent } from '../DialogAccent'
-import { DialogHeader, isCompactDialogHeight } from '../DialogHeader'
-import { overlayActionStyles } from '../overlayCard'
-import { OverlayBackdrop, OverlayCard, useOverlayCardColors } from '../OverlaySurface'
-import { SecondaryButton } from '../SecondaryButton'
 import type { GuideStep } from './types'
 
 // The overlay's own breathing room and the card's own inner padding. Together with the card's max

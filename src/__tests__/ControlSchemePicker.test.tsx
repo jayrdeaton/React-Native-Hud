@@ -1,5 +1,5 @@
+import { useIsTouchPrimaryDevice } from '@rific/core'
 import { IconButton, TouchableRipple } from '@rific/feedback-press'
-import { useIsTouchPrimaryDevice } from '@tastic/core'
 import { act, render } from '@testing-library/react'
 import { ReactNode, useEffect } from 'react'
 import { Platform } from 'react-native'

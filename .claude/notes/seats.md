@@ -2,6 +2,8 @@
 
 Detail and history behind `.claude/CLAUDE.md`, moved here word for word on 2026-12-29. When two entries disagree, the later date wins.
 
+`PlayerSetupPanel` moved to `@tastic/shell` on 2026-12-30. This is its history up to then.
+
 ## PlayerSetupPanel's seat button (2026-10-17)
 
 Solitaire's player button made the fleet's seat control (Jay, 2026-10-16). Each seat is now ONE button opening ONE dropdown, with the seat's color behind a Color row at its top: a human seat with `profiles`/`onProfileSelect` draws `@tastic/profile`'s `ProfilePicker` with a `colorSection`, and a CPU seat with `cpuDifficulty`/`cpuDifficultyOptions`/`onCpuDifficultyChange` draws its new `OptionPicker` (the difficulty levels, `cpuIcon` on the chip) with the same section. The separate color swatch is gone from both; it is only drawn, with the plain `label`, on a seat that has neither picker (unchanged there, `colorAlignOverride`/`colorRotation` included). Released in 0.21.0, a minor; its `@tastic/profile` peer is now `>=0.15.0` (`OptionPicker`, `colorSection.takenValue`).

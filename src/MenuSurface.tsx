@@ -34,8 +34,8 @@ export interface MenuSurface {
 }
 
 // What a game's popover menus are made of, set once at the app's root (TiltTastic's paper in a thin wooden frame, 2026-12-23):
-// the settings dials' (SectionedDropdown), LabeledDropdown's, InlineColorPicker's and @tastic/profile's pickers'. DialogSurface
-// is the same for dialogs. A menu keeps its size, its rows and where it opens. Without the provider nothing changes: black or
+// the settings dials' (SectionedDropdown), LabeledDropdown's, InlineColorPicker's and @tastic/profile's pickers'. @rific/dialogs'
+// DialogSurfaceProvider is the same for dialogs. A menu keeps its size, its rows and where it opens. Without the provider nothing changes: black or
 // white with a border, which suits the arcade games (Jay, the same day).
 const MenuSurfaceContext = createContext<MenuSurface | undefined>(undefined)
 

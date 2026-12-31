@@ -2,6 +2,8 @@
 
 Detail and history behind `.claude/CLAUDE.md`, moved here word for word on 2026-12-29. When two entries disagree, the later date wins.
 
+The file list here is from before 2026-12-30, when much of it moved to other packages: `.claude/CLAUDE.md` says where.
+
 ## Architecture
 
 ## Architecture

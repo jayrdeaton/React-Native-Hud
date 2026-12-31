@@ -1,7 +1,6 @@
+import { useHoldScroll } from '@rific/dialogs'
 import { ReactNode } from 'react'
 import { StyleSheet, View, ViewStyle } from 'react-native'
-
-import { useHoldScroll } from './ScrollHold'
 
 const CARET_SIZE = 7
 // How far the fill triangle's base sits past the border triangle's own base, producing the ring of

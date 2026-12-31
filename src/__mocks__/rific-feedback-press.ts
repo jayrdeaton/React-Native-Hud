@@ -6,6 +6,8 @@ export const TouchableRipple = jest.fn(stub)
 export const IconButton = jest.fn(() => null)
 export const Button = jest.fn(stub)
 export const SegmentedButtons = jest.fn(() => null)
+// BaseSettingsDialog's Edge Guard row: its words, so a test can read where it was drawn.
+export const SettingsToggle = jest.fn(({ label, caption }: { label: string; caption?: string }) => `${label}${caption ?? ''}`)
 
 export const SoundContext = React.createContext({ selection: jest.fn(), notification: jest.fn() })
 

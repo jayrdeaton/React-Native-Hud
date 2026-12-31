@@ -5,7 +5,7 @@ import { dirname, join, relative } from 'path'
 // one barrel, so every pack on it loads its loadout, and CardTastic (Solitaire, renamed) dropped Skia on
 // 2026-10-18. Like the chrome entry, it re-exports files that sit in src/ beside barrel-only ones, so this
 // walks the real relative-import graph from src/lobby/index.ts (the same walk as chromeImports.test.ts).
-// A Skia import added to any file it reaches (PlayerSetupPanel pulling in SectionedDropdown, say) fails
+// A Skia import added to any file it reaches (LabeledDropdown pulling in SectionedDropdown, say) fails
 // here rather than in that app's Metro bundle and tsc. The unit tests mock every peer, so nothing else
 // would catch it.
 
@@ -13,10 +13,9 @@ const SRC = join(__dirname, '..')
 const ENTRY = join(SRC, 'lobby', 'index.ts')
 const NODE_MODULES = join(SRC, '..', 'node_modules')
 
-// The lobby entry's peers: chrome's, plus @tastic/profile (PlayerSetupPanel's pickers) and
-// @tastic/split-screen (useZoneClampedAlign's zone bounds). The last test below checks neither reaches
-// Skia or the main barrel itself.
-const ALLOWED = new Set(['react', 'react-native', 'react-native-paper', 'react-native-reanimated', 'react-native-safe-area-context', '@rific/auto-paper', '@rific/feedback-press', '@tastic/core', '@tastic/profile', '@tastic/split-screen'])
+// The lobby entry's peers, @tastic/split-screen for useZoneClampedAlign's zone bounds. The last test below
+// checks that it reaches neither Skia nor the main barrel itself.
+const ALLOWED = new Set(['react', 'react-native', 'react-native-paper', 'react-native-reanimated', 'react-native-safe-area-context', '@rific/auto-paper', '@rific/dialogs', '@rific/feedback-press', '@tastic/split-screen'])
 const SKIA = '@shopify/react-native-skia'
 
 type Edge = { specifier: string; typeOnly: boolean }
@@ -72,12 +71,12 @@ describe('@tastic/hud/lobby import boundary', () => {
 
   it('reaches every module the entry re-exports', () => {
     expect(unresolved).toEqual([])
-    expect(files.map(name)).toEqual(expect.arrayContaining(['menuOption.ts', 'PlayerSetupPanel.tsx', 'ReadyButton.tsx', 'SharedActionBand.tsx', 'useZoneClampedAlign.ts']))
+    expect(files.map(name)).toEqual(expect.arrayContaining(['LabeledDropdown.tsx', 'menuOption.ts', 'ReadyButton.tsx', 'SharedActionBand.tsx', 'useZoneClampedAlign.ts']))
   })
 
   it('never reaches the main barrel or a module that loads Skia', () => {
     const reached = files.map(name)
-    for (const file of ['index.ts', 'SectionedDropdown.tsx', 'TriggerGaugeHost.tsx', 'TriggerGauge.tsx', 'loadSkiaWeb.ts', 'loadSkiaWeb.web.ts', 'locateSkiaWebFile.ts']) {
+    for (const file of ['index.ts', 'SectionedDropdown.tsx', 'TriggerGaugeHost.tsx', 'TriggerGauge.tsx']) {
       expect(reached).not.toContain(file)
     }
   })
@@ -96,10 +95,10 @@ describe('@tastic/hud/lobby import boundary', () => {
     expect(existsSync(file.replace(/\.(tsx?)$/, '.web.$1'))).toBe(false)
   })
 
-  // The two packages this entry adds to chrome's are what a Skia-free app installs alongside it, so a
-  // release of either that pulled in Skia or hud's main barrel would undo the entry. Checked against the
-  // versions installed here (the devDependencies), the source an app's Metro and tsc read.
-  it.each(['@tastic/profile', '@tastic/split-screen'])('%s reaches neither Skia nor the main barrel', (pkg) => {
+  // A Skia-free app installs these alongside this entry, so a release of either that pulled in Skia or hud's
+  // main barrel would undo the entry. Checked against the versions installed here (the devDependencies), the
+  // source an app's Metro and tsc read.
+  it.each(['@rific/dialogs', '@tastic/split-screen'])('%s reaches neither Skia nor the main barrel', (pkg) => {
     const files = sourceFiles(join(NODE_MODULES, pkg, 'src'))
     expect(files.length).toBeGreaterThan(0)
     for (const file of files) {

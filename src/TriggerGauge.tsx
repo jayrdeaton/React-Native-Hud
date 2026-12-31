@@ -1,5 +1,5 @@
+import { clamp } from '@rific/core'
 import { Canvas, Path, Skia } from '@shopify/react-native-skia'
-import { clamp } from '@tastic/core'
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { Easing, useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated'

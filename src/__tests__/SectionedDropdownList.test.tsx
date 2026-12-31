@@ -1,3 +1,4 @@
+import { SettingIcon } from '@rific/dialogs'
 import { IconButton, TouchableRipple } from '@rific/feedback-press'
 import { act, render, renderHook } from '@testing-library/react'
 import { createElement, type ReactNode, useEffect } from 'react'
@@ -10,14 +11,13 @@ import { LIST_MAX_WIDTH, OptionGroup } from '../OptionGroup'
 import { PopoverBody } from '../PopoverBody'
 import { PopoverBoundsProvider } from '../popoverBounds'
 import { type MenuSection, SectionedDropdown } from '../SectionedDropdown'
-import { SettingIcon } from '../SettingIcon'
 import TriggerGaugeHost from '../TriggerGaugeHost'
 import { useAutoAlign, type ViewInstance } from '../useAutoAlign'
 import { type PopoverHost, usePopoverHost } from '../usePopoverHost'
 
 // The toggle row's badge, its props recorded.
-jest.mock('../SettingIcon', () => {
-  const actual = jest.requireActual('../SettingIcon')
+jest.mock('@rific/dialogs', () => {
+  const actual = jest.requireActual('@rific/dialogs')
   return { ...actual, SettingIcon: jest.fn(actual.SettingIcon) }
 })
 // A row's gauge, its props recorded (the real one loads Skia lazily).

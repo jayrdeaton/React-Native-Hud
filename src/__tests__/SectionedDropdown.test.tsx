@@ -1,4 +1,5 @@
 import { getColorRoles } from '@rific/auto-paper'
+import { LetteringProvider } from '@rific/dialogs'
 import { IconButton, TouchableRipple } from '@rific/feedback-press'
 import { act, render } from '@testing-library/react'
 import { ReactNode, useEffect } from 'react'
@@ -8,7 +9,6 @@ import { Text } from 'react-native-paper'
 import { mockMeasureInWindow, mockViewRender } from '../__mocks__/react-native'
 import { DIAL_ICON_SIZE } from '../dialMetrics'
 import { MONO_FONT } from '../fonts'
-import { LetteringProvider } from '../Lettering'
 import { PopoverBody } from '../PopoverBody'
 import { MenuSection, MultiSelectSection, SectionedDropdown, SingleSelectSection } from '../SectionedDropdown'
 import { PopoverHost, usePopoverHost } from '../usePopoverHost'
@@ -89,7 +89,7 @@ async function renderDropdown(sections: MenuSection[], overrides: Partial<Parame
   return hostBoxRef
 }
 
-// Flushes the loadSkiaWeb().then(() => import(...).then(...)) chain behind TriggerGaugeHost's lazy
+// Flushes the lazySkia chain behind TriggerGaugeHost's lazy
 // import - two chained microtask hops, so a bare `await act(async () => {})` (which only drains
 // microtasks already queued when it starts) isn't reliably enough; a macrotask flush via setTimeout
 // guarantees every microtask queued along the way has drained first.
